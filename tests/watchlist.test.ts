@@ -1,0 +1,195 @@
+// Domain tests for the Watchlist aggregate: pure, no store, no network, no clock.
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import * as W from '../src/domain/watchlist';
+import { after, now, ok, refused } from './support';
+
+const apple: W.CompanyToFollow = { symbol: 'aapl', name: 'Apple', reason: 'the ecosystem keeps customers in' };
+const addApple = (w: W.Watchlist) => W.addCompany(w, apple, now);
+const review = (symbol: string, decision: W.Decision): W.CompanyReview => ({ symbol, priceCents: 19_000, pe: 28.5, news: [], moat: 'holds', decision });
+const order = (orderId: string, symbol: string, side: W.Side = 'buy', quantity = 10): W.OrderRequest => ({ orderId, symbol, side, quantity, limitCents: 19_500, priceSeenCents: 19_000 });
+
+describe('following', () => {
+    it('adds a company with its reason, and tidies the symbol', () => {
+        assert.deepEqual(W.addCompany(W.emptyWatchlist('w'), apple, now), {
+            ok: true,
+            value: [{ type: 'CompanyAdded', watchlistId: 'w', at: now.at, symbol: 'AAPL', name: 'Apple', reason: 'the ecosystem keeps customers in' }],
+        });
+    });
+
+    it('needs a reason: why I follow it is part of the fact', () => {
+        assert.match(refused(W.addCompany(W.emptyWatchlist('w'), { ...apple, reason: '  ' }, now)), /why/);
+    });
+
+    it('rule 1: a company is listed once, whatever the case of the symbol', () => {
+        const { watchlist } = after(addApple);
+        assert.equal(refused(W.addCompany(watchlist, { ...apple, symbol: 'AAPL' }, now)), 'AAPL is already on the watchlist');
+    });
+
+    it('a renamed company stays the same entry, and cannot take a symbol already listed', () => {
+        const { watchlist } = after(addApple, (w) => W.addCompany(w, { symbol: 'MSFT', name: 'Microsoft', reason: 'office and cloud' }, now));
+        assert.equal(refused(W.renameCompany(watchlist, { symbol: 'AAPL', newSymbol: 'MSFT', newName: 'x' }, now)), 'MSFT is already on the watchlist');
+
+        const renamed = after(addApple, (w) => W.renameCompany(w, { symbol: 'AAPL', newSymbol: 'APPL', newName: 'Apple Inc' }, now)).watchlist;
+        assert.deepEqual(renamed.companies.map((c) => [c.symbol, c.name, c.reason]), [['APPL', 'Apple Inc', 'the ecosystem keeps customers in']]);
+    });
+
+    it('I can stop following a company, and follow it again later', () => {
+        const { watchlist } = after(addApple, (w) => W.stopFollowing(w, 'AAPL', 'too expensive now', now));
+        assert.deepEqual(watchlist.companies, []);
+        assert.equal(W.addCompany(watchlist, apple, now).ok, true);
+        assert.equal(refused(W.stopFollowing(watchlist, 'AAPL', 'again', now)), 'AAPL is not on the watchlist');
+    });
+});
+
+describe('the stage is worked out, never stored', () => {
+    it('considered, then owned once a buy completes, then sold when the shares are gone', () => {
+        const considered = after(addApple).watchlist;
+        assert.equal(W.stageOf(W.findCompany(considered, 'AAPL')!), 'considered');
+
+        const owned = after(addApple, (w) => W.requestOrder(w, order('o1', 'AAPL'), now), (w) => W.recordOrderCompleted(w, { orderId: 'o1', quantity: 10, priceCents: 19_100 }, now)).watchlist;
+        assert.equal(W.stageOf(W.findCompany(owned, 'AAPL')!), 'owned');
+        assert.equal(W.findCompany(owned, 'AAPL')!.shares, 10);
+
+        const sold = after(
+            addApple,
+            (w) => W.requestOrder(w, order('o1', 'AAPL'), now),
+            (w) => W.recordOrderCompleted(w, { orderId: 'o1', quantity: 10, priceCents: 19_100 }, now),
+            (w) => W.requestOrder(w, order('o2', 'AAPL', 'sell'), now),
+            (w) => W.recordOrderCompleted(w, { orderId: 'o2', quantity: 10, priceCents: 21_000 }, now),
+        ).watchlist;
+        assert.equal(W.stageOf(W.findCompany(sold, 'AAPL')!), 'sold');
+    });
+});
+
+describe('reviewing', () => {
+    it('a company is reviewed inside an open review, with the numbers and news copied onto the fact', () => {
+        const { watchlist } = after(addApple, (w) => W.openReview(w, '2026-11-22', now));
+        const news = [{ name: 'beats earnings', positive: true, impact: 'high' as const, date: '2026-11-20' }];
+        assert.deepEqual(W.reviewCompany(watchlist, { ...review('aapl', 'buy'), news }, now), {
+            ok: true,
+            value: [{ type: 'CompanyReviewed', watchlistId: 'w', at: now.at, symbol: 'AAPL', priceCents: 19_000, pe: 28.5, news, moat: 'holds', decision: 'buy' }],
+        });
+    });
+
+    it('refuses a review of a company that is not followed, and a second open review', () => {
+        const { watchlist } = after(addApple, (w) => W.openReview(w, '2026-11-22', now));
+        assert.equal(refused(W.reviewCompany(watchlist, review('MSFT', 'hold'), now)), 'MSFT is not on the watchlist');
+        assert.match(refused(W.openReview(watchlist, '2026-11-23', now)), /still open/);
+    });
+
+    it('rule 3: a closed review never changes', () => {
+        const { watchlist } = after(addApple, (w) => W.openReview(w, '2026-11-22', now), (w) => W.reviewCompany(w, review('AAPL', 'buy'), now), (w) => W.closeReview(w, now));
+        assert.equal(refused(W.reviewCompany(watchlist, review('AAPL', 'sell'), now)), 'open a review first');
+        assert.equal(refused(W.closeReview(watchlist, now)), 'there is no open review to close');
+        assert.equal(watchlist.decisions.AAPL, 'buy', 'the decision stands');
+    });
+
+    it('refuses an impossible report date', () => {
+        assert.equal(refused(W.openReview(W.emptyWatchlist('w'), '2026-02-30', now)), '2026-02-30 is not a date');
+    });
+});
+
+describe('funding', () => {
+    it('the money the bank sent becomes the budget', () => {
+        const { watchlist } = after((w) => W.setBudget(w, { amountCents: 150_000, receivedOn: '2026-11-20' }, now));
+        assert.equal(watchlist.budgetCents, 150_000);
+    });
+
+    it('amounts are positive whole cents', () => {
+        const w = W.emptyWatchlist('w');
+        assert.equal(W.setBudget(w, { amountCents: 0, receivedOn: '2026-11-20' }, now).ok, false);
+        assert.equal(W.noteDeposit(w, 12.5, now).ok, false);
+        assert.equal(W.noteWithdrawal(w, -5, now).ok, false);
+        assert.equal(W.noteDividend(w, 'AAPL', 240, now).ok, true);
+    });
+});
+
+describe('ordering: suggestions go through and are marked', () => {
+    const reviewedToBuy = [addApple, (w: W.Watchlist) => W.openReview(w, '2026-11-22', now), (w: W.Watchlist) => W.reviewCompany(w, review('AAPL', 'buy'), now), (w: W.Watchlist) => W.closeReview(w, now)];
+
+    it('an order the review decided, for a followed company, carries no marks', () => {
+        const { watchlist } = after(...reviewedToBuy);
+        const [event] = ok(W.requestOrder(watchlist, order('o1', 'aapl'), now));
+        assert.equal(event.type, 'OrderRequested');
+        assert.deepEqual([event.type === 'OrderRequested' && event.offList, event.type === 'OrderRequested' && event.offCycle], [false, false]);
+    });
+
+    it('an order off the list goes through, marked off-list and off-cycle', () => {
+        const { watchlist } = after(...reviewedToBuy);
+        const [event] = ok(W.requestOrder(watchlist, order('o1', 'NEWCO'), now));
+        assert.deepEqual([event.type === 'OrderRequested' && event.offList, event.type === 'OrderRequested' && event.offCycle], [true, true]);
+    });
+
+    it('an order the review did not decide goes through, marked off-cycle', () => {
+        const held = after(addApple, (w) => W.openReview(w, '2026-11-22', now), (w) => W.reviewCompany(w, review('AAPL', 'hold'), now)).watchlist;
+        const [event] = ok(W.requestOrder(held, order('o1', 'AAPL'), now));
+        assert.deepEqual([event.type === 'OrderRequested' && event.offList, event.type === 'OrderRequested' && event.offCycle], [false, true]);
+    });
+
+    it('rule 2: only an open order can be completed, expired or cancelled', () => {
+        const { watchlist } = after(addApple, (w) => W.requestOrder(w, order('o1', 'AAPL'), now), (w) => W.recordOrderExpired(w, 'o1', now));
+        assert.equal(refused(W.recordOrderCompleted(watchlist, { orderId: 'o1', quantity: 10, priceCents: 19_000 }, now)), 'order o1 is already expired');
+        assert.equal(refused(W.cancelOrder(watchlist, 'o1', now)), 'order o1 is already expired');
+        assert.equal(refused(W.recordOrderExpired(watchlist, 'nope', now)), 'there is no order nope');
+    });
+
+    it('an order can complete in part, but not for more than was asked', () => {
+        const { watchlist } = after(addApple, (w) => W.requestOrder(w, order('o1', 'AAPL'), now));
+        assert.equal(refused(W.recordOrderCompleted(watchlist, { orderId: 'o1', quantity: 11, priceCents: 19_000 }, now)), 'only 10 were asked for');
+        const part = after(addApple, (w) => W.requestOrder(w, order('o1', 'AAPL'), now), (w) => W.recordOrderCompleted(w, { orderId: 'o1', quantity: 4, priceCents: 19_000 }, now)).watchlist;
+        assert.equal(W.findCompany(part, 'AAPL')!.shares, 4);
+        assert.equal(part.orders[0].status, 'completed');
+    });
+
+    it('a completed buy off the list is two facts: the company joins the list, then the order completes', () => {
+        const { watchlist } = after((w) => W.requestOrder(w, order('o1', 'NEWCO'), now));
+        const events = ok(W.recordOrderCompleted(watchlist, { orderId: 'o1', quantity: 10, priceCents: 5_000 }, now));
+        assert.deepEqual(events.map((e) => e.type), ['CompanyAdded', 'OrderCompleted']);
+
+        const owned = after((w) => W.requestOrder(w, order('o1', 'NEWCO'), now), (w) => W.recordOrderCompleted(w, { orderId: 'o1', quantity: 10, priceCents: 5_000 }, now)).watchlist;
+        assert.deepEqual([W.findCompany(owned, 'NEWCO')!.reason, W.stageOf(W.findCompany(owned, 'NEWCO')!)], ['bought off the list', 'owned']);
+    });
+
+    it('the same order id cannot be used twice', () => {
+        const { watchlist } = after(addApple, (w) => W.requestOrder(w, order('o1', 'AAPL'), now));
+        assert.equal(refused(W.requestOrder(watchlist, order('o1', 'AAPL'), now)), 'order o1 already exists');
+    });
+
+    it('open buys add up next to the budget; nothing blocks on it', () => {
+        const { watchlist } = after(addApple, (w) => W.requestOrder(w, order('o1', 'AAPL'), now), (w) => W.requestOrder(w, order('o2', 'AAPL', 'buy', 5), now), (w) => W.cancelOrder(w, 'o2', now));
+        assert.equal(W.plannedBuyCents(watchlist), 10 * 19_500);
+    });
+});
+
+describe("checking: the broker's numbers win", () => {
+    it("a split changes my shares with no order, to the broker's count", () => {
+        const { watchlist } = after(
+            addApple,
+            (w) => W.requestOrder(w, order('o1', 'AAPL'), now),
+            (w) => W.recordOrderCompleted(w, { orderId: 'o1', quantity: 10, priceCents: 19_000 }, now),
+            (w) => W.noteSplit(w, { symbol: 'AAPL', ratio: '4:1', brokerShares: 40 }, now),
+        );
+        assert.equal(W.findCompany(watchlist, 'AAPL')!.shares, 40);
+    });
+
+    it("an explained difference adopts the broker's count, and needs its reason", () => {
+        const { watchlist } = after(addApple);
+        assert.equal(refused(W.explainDifference(watchlist, { symbol: 'AAPL', reason: ' ', brokerShares: 3 }, now)), 'a difference needs its reason');
+        const fixed = after(addApple, (w) => W.explainDifference(w, { symbol: 'AAPL', reason: 'bought before I kept this list', brokerShares: 3 }, now)).watchlist;
+        assert.deepEqual([W.findCompany(fixed, 'AAPL')!.shares, W.stageOf(W.findCompany(fixed, 'AAPL')!)], [3, 'owned']);
+    });
+
+    it('refuses a split for a company that is not followed', () => {
+        assert.equal(refused(W.noteSplit(W.emptyWatchlist('w'), { symbol: 'AAPL', ratio: '4:1', brokerShares: 40 }, now)), 'AAPL is not on the watchlist');
+    });
+});
+
+describe('folding', () => {
+    it('takes only events, and the id comes from them', () => {
+        assert.equal(W.foldWatchlist([]).ok, false);
+        const folded = ok(W.foldWatchlist([{ seq: 1, type: 'CompanyAdded', watchlistId: 'mine', at: now.at, symbol: 'AAPL', name: 'Apple', reason: 'r' }]));
+        assert.equal(folded.id, 'mine');
+    });
+});
