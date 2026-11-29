@@ -108,11 +108,14 @@ function apply(w: Watchlist, event: WatchlistEvent): Watchlist {
         case 'CompanyAdded':
             return { ...w, companies: [...w.companies, { symbol: event.symbol, name: event.name, reason: event.reason, shares: 0, everOwned: false }] };
         case 'CompanyRenamed': {
+            // A renamed company is the same entry, so everything known under its old symbol goes with it:
+            // what the latest review decided, and its orders, open or answered.
             const { [event.symbol]: decided, ...others } = w.decisions;
             return {
                 ...w,
                 companies: w.companies.map((c) => (c.symbol === event.symbol ? { ...c, symbol: event.newSymbol, name: event.newName } : c)),
                 decisions: decided === undefined ? others : { ...others, [event.newSymbol]: decided },
+                orders: w.orders.map((o) => (o.symbol === event.symbol ? { ...o, symbol: event.newSymbol } : o)),
             };
         }
         case 'CompanyDropped':

@@ -152,6 +152,32 @@ describe('ordering: suggestions go through and are marked', () => {
         assert.deepEqual([W.findCompany(owned, 'NEWCO')!.reason, W.stageOf(W.findCompany(owned, 'NEWCO')!)], ['bought off the list', 'owned']);
     });
 
+    it('an order follows its company through a rename: the answer lands on the renamed company', () => {
+        const asked = (w: W.Watchlist) => W.requestOrder(w, order('o1', 'AAPL'), now);
+        const rename = (w: W.Watchlist) => W.renameCompany(w, { symbol: 'AAPL', newSymbol: 'APPL', newName: 'Apple Inc' }, now);
+
+        const renamed = after(addApple, asked, rename).watchlist;
+        assert.equal(renamed.orders[0].symbol, 'APPL', 'the open order belongs to the renamed company');
+
+        const events = ok(W.recordOrderCompleted(renamed, { orderId: 'o1', quantity: 10, priceCents: 19_000 }, now));
+        assert.deepEqual(events.map((e) => e.type), ['OrderCompleted'], 'the company is on the list: this is not a buy off the list');
+
+        const { watchlist } = after(addApple, asked, rename, (w) => W.recordOrderCompleted(w, { orderId: 'o1', quantity: 10, priceCents: 19_000 }, now));
+        assert.deepEqual(watchlist.companies.map((c) => [c.symbol, c.shares]), [['APPL', 10]]);
+    });
+
+    it('a rename takes the answered orders along too, and leaves the orders of other companies alone', () => {
+        const { watchlist } = after(
+            addApple,
+            (w) => W.addCompany(w, { symbol: 'MSFT', name: 'Microsoft', reason: 'office and cloud' }, now),
+            (w) => W.requestOrder(w, order('o1', 'AAPL'), now),
+            (w) => W.recordOrderExpired(w, 'o1', now),
+            (w) => W.requestOrder(w, order('o2', 'MSFT'), now),
+            (w) => W.renameCompany(w, { symbol: 'AAPL', newSymbol: 'APPL', newName: 'Apple Inc' }, now),
+        );
+        assert.deepEqual(watchlist.orders.map((o) => [o.orderId, o.symbol, o.status]), [['o1', 'APPL', 'expired'], ['o2', 'MSFT', 'open']]);
+    });
+
     it('the same order id cannot be used twice', () => {
         const { watchlist } = after(addApple, (w) => W.requestOrder(w, order('o1', 'AAPL'), now));
         assert.equal(refused(W.requestOrder(watchlist, order('o1', 'AAPL'), now)), 'order o1 already exists');
