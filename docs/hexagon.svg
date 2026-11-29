@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 1006" width="1660" height="1006" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13">
+<title>Watchlist — hexagonal view, as built</title>
+<desc>The watchlist app drawn as a hexagon: the pure domain with its functions and events in the middle, the command layer around it, the interfaces it needs on the edge, the classes that implement them on the right, the web page, HTTP API and tests on the left, the projections and the composition root along the bottom.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#555" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="1660" height="1006" fill="#ffffff"/>
+<text x="830" y="34" text-anchor="middle" font-size="18" font-weight="600" fill="#1c1e21">Watchlist — hexagonal view, as built</text>
+<text x="830" y="56" text-anchor="middle" fill="#6b7280">one aggregate inside · sockets on the edge · plugs outside · main.ts picks the plugs</text>
+<polygon id="outer" points="1242,444 1034,84 618,84 410,444 618,804 1034,804" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+<polygon id="inner" points="1149,444 988,164 664,164 503,444 664,724 988,724" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+<text x="826" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="#3730a3">app layer · src/commands/watchlist.ts</text>
+<text x="826" y="123" text-anchor="middle" font-size="11" fill="#4338ca">one command per domain function: same name, deps first</text>
+<text x="826" y="139" text-anchor="middle" font-size="11" fill="#4338ca">onWatchlist: load → domain function → append at the version read</text>
+<text x="826" y="155" text-anchor="middle" font-size="11" fill="#4338ca">Deps { store, market, news, broker, bank, newId, now }</text>
+<text x="826" y="742" text-anchor="middle" font-size="11" fill="#4338ca">async, fetch first then decide: reviewCompany · setBudget ·</text>
+<text x="826" y="757" text-anchor="middle" font-size="11" fill="#4338ca">requestOrder · noteSplit · explainDifference</text>
+<text x="826" y="772" text-anchor="middle" font-size="11" fill="#4338ca">reads, nothing recorded: lookAt · checkAgainstBroker · loadWatchlist</text>
+<text x="826" y="788" text-anchor="middle" font-size="11" fill="#4338ca">a write based on an old read is refused (CONFLICT)</text>
+<text x="826" y="186" text-anchor="middle" font-size="13" font-weight="600" fill="#065f46">domain · pure · src/domain</text>
+<text x="826" y="206" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Watchlist · the one aggregate · one stream</text>
+<text x="826" y="222" text-anchor="middle" font-size="11" fill="#047857">companies · orders · open review · decisions · budgetCents</text>
+<text x="826" y="238" text-anchor="middle" font-size="11" fill="#047857">foldWatchlist(events) → Result&lt;Watchlist&gt; · emptyWatchlist(id)</text>
+<text x="826" y="259" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">functions: (watchlist, input, now) → Result&lt;Event[]&gt;</text>
+<text x="621" y="282" font-size="11" font-style="italic" fill="#059669">following</text>
+<text x="686" y="282" font-size="11" font-weight="600" fill="#065f46">addCompany</text>
+<text x="854" y="282" font-size="11" fill="#059669">→</text>
+<text x="871" y="282" font-size="11" fill="#047857">CompanyAdded</text>
+<text x="686" y="297" font-size="11" font-weight="600" fill="#065f46">renameCompany</text>
+<text x="854" y="297" font-size="11" fill="#059669">→</text>
+<text x="871" y="297" font-size="11" fill="#047857">CompanyRenamed</text>
+<text x="686" y="312" font-size="11" font-weight="600" fill="#065f46">stopFollowing</text>
+<text x="854" y="312" font-size="11" fill="#059669">→</text>
+<text x="871" y="312" font-size="11" fill="#047857">CompanyDropped</text>
+<text x="621" y="332" font-size="11" font-style="italic" fill="#059669">reviewing</text>
+<text x="686" y="332" font-size="11" font-weight="600" fill="#065f46">openReview</text>
+<text x="854" y="332" font-size="11" fill="#059669">→</text>
+<text x="871" y="332" font-size="11" fill="#047857">ReviewOpened</text>
+<text x="686" y="347" font-size="11" font-weight="600" fill="#065f46">reviewCompany</text>
+<text x="854" y="347" font-size="11" fill="#059669">→</text>
+<text x="871" y="347" font-size="11" fill="#047857">CompanyReviewed</text>
+<text x="686" y="362" font-size="11" font-weight="600" fill="#065f46">closeReview</text>
+<text x="854" y="362" font-size="11" fill="#059669">→</text>
+<text x="871" y="362" font-size="11" fill="#047857">ReviewClosed</text>
+<text x="621" y="382" font-size="11" font-style="italic" fill="#059669">funding</text>
+<text x="686" y="382" font-size="11" font-weight="600" fill="#065f46">setBudget</text>
+<text x="854" y="382" font-size="11" fill="#059669">→</text>
+<text x="871" y="382" font-size="11" fill="#047857">BudgetSet</text>
+<text x="686" y="397" font-size="11" font-weight="600" fill="#065f46">noteDeposit</text>
+<text x="854" y="397" font-size="11" fill="#059669">→</text>
+<text x="871" y="397" font-size="11" fill="#047857">DepositSeen</text>
+<text x="686" y="412" font-size="11" font-weight="600" fill="#065f46">noteWithdrawal</text>
+<text x="854" y="412" font-size="11" fill="#059669">→</text>
+<text x="871" y="412" font-size="11" fill="#047857">WithdrawalSeen</text>
+<text x="686" y="427" font-size="11" font-weight="600" fill="#065f46">noteDividend</text>
+<text x="854" y="427" font-size="11" fill="#059669">→</text>
+<text x="871" y="427" font-size="11" fill="#047857">DividendNoted</text>
+<text x="621" y="447" font-size="11" font-style="italic" fill="#059669">ordering</text>
+<text x="686" y="447" font-size="11" font-weight="600" fill="#065f46">requestOrder</text>
+<text x="854" y="447" font-size="11" fill="#059669">→</text>
+<text x="871" y="447" font-size="11" fill="#047857">OrderRequested</text>
+<text x="686" y="462" font-size="11" font-weight="600" fill="#065f46">recordOrderCompleted</text>
+<text x="854" y="462" font-size="11" fill="#059669">→</text>
+<text x="871" y="462" font-size="11" fill="#047857">OrderCompleted (+ CompanyAdded)</text>
+<text x="686" y="477" font-size="11" font-weight="600" fill="#065f46">recordOrderExpired</text>
+<text x="854" y="477" font-size="11" fill="#059669">→</text>
+<text x="871" y="477" font-size="11" fill="#047857">OrderExpired</text>
+<text x="686" y="492" font-size="11" font-weight="600" fill="#065f46">cancelOrder</text>
+<text x="854" y="492" font-size="11" fill="#059669">→</text>
+<text x="871" y="492" font-size="11" fill="#047857">OrderCancelled</text>
+<text x="621" y="512" font-size="11" font-style="italic" fill="#059669">checking</text>
+<text x="686" y="512" font-size="11" font-weight="600" fill="#065f46">noteSplit</text>
+<text x="854" y="512" font-size="11" fill="#059669">→</text>
+<text x="871" y="512" font-size="11" fill="#047857">SplitNoted</text>
+<text x="686" y="527" font-size="11" font-weight="600" fill="#065f46">explainDifference</text>
+<text x="854" y="527" font-size="11" fill="#059669">→</text>
+<text x="871" y="527" font-size="11" fill="#047857">DifferenceExplained</text>
+<text x="826" y="550" text-anchor="middle" font-size="11" fill="#047857">derived, never stored: stageOf · findCompany · plannedBuyCents</text>
+<text x="826" y="570" text-anchor="middle" font-size="11" fill="#047857">3 rules refuse: a company listed twice · an order answered</text>
+<text x="826" y="585" text-anchor="middle" font-size="11" fill="#047857">when it is not open · a change to a closed review</text>
+<text x="826" y="605" text-anchor="middle" font-size="11" fill="#047857">suggestions are marked, not refused: offList · offCycle</text>
+<text x="826" y="625" text-anchor="middle" font-size="11" fill="#047857">Now { at, today } · isDate · Result&lt;T&gt; · Stored&lt;E&gt;</text>
+<text x="826" y="641" text-anchor="middle" font-size="11" fill="#047857">NewsItem { name, positive, impact, date } · Quote · RawNews</text>
+<text x="826" y="657" text-anchor="middle" font-size="11" fill="#047857">Holdings · Position · MoneyForOrders</text>
+<text x="826" y="690" text-anchor="middle" font-size="11" font-weight="600" fill="#059669">no clock · no ids · no I/O</text>
+<text x="171" y="100" text-anchor="middle" font-size="12" font-style="italic" fill="#6b7280">driving side — who calls in</text>
+<rect id="page" x="16" y="112" width="310" height="66" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="171" y="131" text-anchor="middle" font-weight="600" fill="#1c1e21">Web page · public/js</text>
+<text x="171" y="148" text-anchor="middle" font-size="11" fill="#6b7280">app · store · api · actions · pages/*</text>
+<text x="171" y="164" text-anchor="middle" font-size="11" fill="#6b7280">types come from the projections (JSDoc)</text>
+<line x1="171" y1="178" x2="171" y2="196" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="api" x="16" y="198" width="310" height="469" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="171" y="217" text-anchor="middle" font-weight="600" fill="#1c1e21">HTTP API · createApp(deps)</text>
+<text x="171" y="233" text-anchor="middle" font-size="11" fill="#6b7280">src/http/app.ts · zod checks each body's shape</text>
+<text x="171" y="248" text-anchor="middle" font-size="11" fill="#6b7280">reply(): ok → 200 · refusal → 400 · throw → 500</text>
+<text x="30" y="270" font-size="11" font-weight="600" fill="#1c1e21">POST · each one records facts</text>
+<text x="314" y="270" text-anchor="end" font-size="11" font-weight="600" fill="#3730a3">→ command</text>
+<text x="30" y="286" font-size="11" font-style="italic" fill="#6b7280">following</text>
+<text x="30" y="300" font-size="11" fill="#1c1e21">/api/companies</text>
+<text x="314" y="300" text-anchor="end" font-size="11" fill="#4338ca">→ addCompany</text>
+<text x="30" y="314" font-size="11" fill="#1c1e21">/api/companies/:symbol/rename</text>
+<text x="314" y="314" text-anchor="end" font-size="11" fill="#4338ca">→ renameCompany</text>
+<text x="30" y="328" font-size="11" fill="#1c1e21">/api/companies/:symbol/drop</text>
+<text x="314" y="328" text-anchor="end" font-size="11" fill="#4338ca">→ stopFollowing</text>
+<text x="30" y="344" font-size="11" font-style="italic" fill="#6b7280">reviewing</text>
+<text x="30" y="358" font-size="11" fill="#1c1e21">/api/review/open</text>
+<text x="314" y="358" text-anchor="end" font-size="11" fill="#4338ca">→ openReview</text>
+<text x="30" y="372" font-size="11" fill="#1c1e21">/api/review/companies/:symbol</text>
+<text x="314" y="372" text-anchor="end" font-size="11" fill="#4338ca">→ reviewCompany</text>
+<text x="30" y="386" font-size="11" fill="#1c1e21">/api/review/close</text>
+<text x="314" y="386" text-anchor="end" font-size="11" fill="#4338ca">→ closeReview</text>
+<text x="30" y="402" font-size="11" font-style="italic" fill="#6b7280">funding</text>
+<text x="30" y="416" font-size="11" fill="#1c1e21">/api/budget</text>
+<text x="314" y="416" text-anchor="end" font-size="11" fill="#4338ca">→ setBudget</text>
+<text x="30" y="430" font-size="11" fill="#1c1e21">/api/deposits</text>
+<text x="314" y="430" text-anchor="end" font-size="11" fill="#4338ca">→ noteDeposit</text>
+<text x="30" y="444" font-size="11" fill="#1c1e21">/api/withdrawals</text>
+<text x="314" y="444" text-anchor="end" font-size="11" fill="#4338ca">→ noteWithdrawal</text>
+<text x="30" y="458" font-size="11" fill="#1c1e21">/api/dividends</text>
+<text x="314" y="458" text-anchor="end" font-size="11" fill="#4338ca">→ noteDividend</text>
+<text x="30" y="474" font-size="11" font-style="italic" fill="#6b7280">ordering</text>
+<text x="30" y="488" font-size="11" fill="#1c1e21">/api/orders</text>
+<text x="314" y="488" text-anchor="end" font-size="11" fill="#4338ca">→ requestOrder</text>
+<text x="30" y="502" font-size="11" fill="#1c1e21">/api/orders/:id/complete</text>
+<text x="314" y="502" text-anchor="end" font-size="11" fill="#4338ca">→ recordOrderCompleted</text>
+<text x="30" y="516" font-size="11" fill="#1c1e21">/api/orders/:id/expire</text>
+<text x="314" y="516" text-anchor="end" font-size="11" fill="#4338ca">→ recordOrderExpired</text>
+<text x="30" y="530" font-size="11" fill="#1c1e21">/api/orders/:id/cancel</text>
+<text x="314" y="530" text-anchor="end" font-size="11" fill="#4338ca">→ cancelOrder</text>
+<text x="30" y="546" font-size="11" font-style="italic" fill="#6b7280">checking</text>
+<text x="30" y="560" font-size="11" fill="#1c1e21">/api/splits</text>
+<text x="314" y="560" text-anchor="end" font-size="11" fill="#4338ca">→ noteSplit</text>
+<text x="30" y="574" font-size="11" fill="#1c1e21">/api/differences/explain</text>
+<text x="314" y="574" text-anchor="end" font-size="11" fill="#4338ca">→ explainDifference</text>
+<text x="30" y="596" font-size="11" font-weight="600" fill="#1c1e21">GET · reads, nothing recorded</text>
+<text x="314" y="596" text-anchor="end" font-size="11" font-weight="600" fill="#3730a3">→ read</text>
+<text x="30" y="611" font-size="11" fill="#1c1e21">/api/watchlist</text>
+<text x="314" y="611" text-anchor="end" font-size="11" fill="#4338ca">→ watchlistView</text>
+<text x="30" y="625" font-size="11" fill="#1c1e21">/api/events</text>
+<text x="314" y="625" text-anchor="end" font-size="11" fill="#4338ca">→ timeline</text>
+<text x="30" y="639" font-size="11" fill="#1c1e21">/api/broker</text>
+<text x="314" y="639" text-anchor="end" font-size="11" fill="#4338ca">→ checkAgainstBroker</text>
+<text x="30" y="653" font-size="11" fill="#1c1e21">/api/look/:symbol</text>
+<text x="314" y="653" text-anchor="end" font-size="11" fill="#4338ca">→ lookAt</text>
+<rect id="tests" x="16" y="685" width="310" height="62" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="171" y="704" text-anchor="middle" font-weight="600" fill="#1c1e21">tests · node:test · no mocks</text>
+<text x="171" y="721" text-anchor="middle" font-size="11" fill="#6b7280">domain functions and projections directly;</text>
+<text x="171" y="736" text-anchor="middle" font-size="11" fill="#6b7280">commands on the Fixed* and in-memory plugs</text>
+<rect id="commands" x="356" y="424" width="140" height="40" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="426" y="439" text-anchor="middle" font-size="11" fill="#3730a3">socket</text>
+<text x="426" y="454" text-anchor="middle" font-size="12" font-weight="600" fill="#3730a3">command functions</text>
+<line x1="326" y1="444" x2="353" y2="444" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="326" y1="699" x2="406" y2="467" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="1532" y="168" text-anchor="middle" font-size="12" font-style="italic" fill="#6b7280">driven side — what the core calls</text>
+<text x="1532" y="185" text-anchor="middle" font-size="11" fill="#6b7280">plugs: classes that implement a socket</text>
+<rect id="socket0" x="1094" y="252" width="200" height="44" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="1194" y="270" text-anchor="middle" font-size="11" fill="#3730a3">socket · <tspan font-size="12" font-weight="600">EventStore&lt;E&gt;</tspan></text>
+<text x="1194" y="286" text-anchor="middle" font-size="11" fill="#4338ca">read · append at expectedSeq</text>
+<rect id="socket1" x="1133" y="320" width="200" height="44" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="1233" y="338" text-anchor="middle" font-size="11" fill="#3730a3">socket · <tspan font-size="12" font-weight="600">Market</tspan></text>
+<text x="1233" y="354" text-anchor="middle" font-size="11" fill="#4338ca">quote(symbol) · rawNews(symbol)</text>
+<rect id="socket2" x="1172" y="388" width="200" height="44" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="1272" y="406" text-anchor="middle" font-size="11" fill="#3730a3">socket · <tspan font-size="12" font-weight="600">NewsStructurer</tspan></text>
+<text x="1272" y="422" text-anchor="middle" font-size="11" fill="#4338ca">structure(symbol, raw)</text>
+<rect id="socket3" x="1172" y="456" width="200" height="44" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="1272" y="474" text-anchor="middle" font-size="11" fill="#3730a3">socket · <tspan font-size="12" font-weight="600">Broker</tspan></text>
+<text x="1272" y="490" text-anchor="middle" font-size="11" fill="#4338ca">holdings()</text>
+<rect id="socket4" x="1133" y="524" width="200" height="44" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="1233" y="542" text-anchor="middle" font-size="11" fill="#3730a3">socket · <tspan font-size="12" font-weight="600">BankAccount</tspan></text>
+<text x="1233" y="558" text-anchor="middle" font-size="11" fill="#4338ca">moneyForOrders()</text>
+<rect id="socket5" x="1094" y="592" width="200" height="44" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="1194" y="610" text-anchor="middle" font-size="11" fill="#3730a3">socket · <tspan font-size="12" font-weight="600">newId() · now()</tspan></text>
+<text x="1194" y="626" text-anchor="middle" font-size="11" fill="#4338ca">plain functions in Deps</text>
+<rect id="plug00" x="1420" y="198" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="212" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">SqlEventStore&lt;E&gt;</text>
+<text x="1532" y="226" text-anchor="middle" font-size="11" fill="#6b7280">node:sqlite · zod on read</text>
+<line x1="1420" y1="215" x2="1297" y2="268" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug01" x="1420" y="236" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="250" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">InMemoryEventStore&lt;E&gt;</text>
+<text x="1532" y="264" text-anchor="middle" font-size="11" fill="#6b7280">an array · not a mock</text>
+<line x1="1420" y1="253" x2="1297" y2="280" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug10" x="1420" y="282" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="296" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">FakeMarket</text>
+<text x="1532" y="310" text-anchor="middle" font-size="11" fill="#6b7280">made-up, stable numbers</text>
+<line x1="1420" y1="299" x2="1336" y2="336" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug11" x="1420" y="320" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="334" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">FixedMarket</text>
+<text x="1532" y="348" text-anchor="middle" font-size="11" fill="#6b7280">answers what it was given</text>
+<line x1="1420" y1="337" x2="1336" y2="348" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug20" x="1420" y="366" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="380" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">KeywordNewsStructurer</text>
+<text x="1532" y="394" text-anchor="middle" font-size="11" fill="#6b7280">keywords → NewsItem · zod</text>
+<line x1="1420" y1="383" x2="1375" y2="404" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug21" x="1420" y="404" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="418" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">FixedNewsStructurer</text>
+<text x="1532" y="432" text-anchor="middle" font-size="11" fill="#6b7280">answers what it was given</text>
+<line x1="1420" y1="421" x2="1375" y2="416" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug30" x="1420" y="450" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="464" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">FileBroker</text>
+<text x="1532" y="478" text-anchor="middle" font-size="11" fill="#6b7280">outside/broker.json · zod on read</text>
+<line x1="1420" y1="467" x2="1375" y2="472" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug31" x="1420" y="488" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="502" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">FixedBroker</text>
+<text x="1532" y="516" text-anchor="middle" font-size="11" fill="#6b7280">answers what it was given</text>
+<line x1="1420" y1="505" x2="1375" y2="484" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug40" x="1420" y="534" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="548" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">FileBankAccount</text>
+<text x="1532" y="562" text-anchor="middle" font-size="11" fill="#6b7280">outside/bank.json · zod on read</text>
+<line x1="1420" y1="551" x2="1336" y2="540" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug41" x="1420" y="572" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="586" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">FixedBankAccount</text>
+<text x="1532" y="600" text-anchor="middle" font-size="11" fill="#6b7280">answers what it was given</text>
+<line x1="1420" y1="589" x2="1336" y2="552" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug50" x="1420" y="618" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="632" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">randomUUID · the system clock</text>
+<text x="1532" y="646" text-anchor="middle" font-size="11" fill="#6b7280">main.ts · today in MY_TZ</text>
+<line x1="1420" y1="635" x2="1297" y2="608" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect id="plug51" x="1420" y="656" width="224" height="34" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="1532" y="670" text-anchor="middle" font-size="12" font-weight="600" fill="#1c1e21">a counter · a fixed Now</text>
+<text x="1532" y="684" text-anchor="middle" font-size="11" fill="#6b7280">the command tests</text>
+<line x1="1420" y1="673" x2="1297" y2="620" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="356" y="838" font-size="12" font-weight="600" fill="#9a3412">read side · pure projections, worked out from store.read(stream) on each request</text>
+<rect id="read0" x="356" y="850" width="340" height="62" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1"/>
+<text x="526" y="869" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">watchlistView(events) → Result&lt;WatchlistView&gt;</text>
+<text x="526" y="886" text-anchor="middle" font-size="11" fill="#c2410c">GET /api/watchlist · following, reviewing, funding, ordering</text>
+<text x="526" y="901" text-anchor="middle" font-size="11" fill="#c2410c">CompanyRow · ReviewRecord · OrderRow · FundingLine</text>
+<rect id="read1" x="716" y="850" width="340" height="62" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1"/>
+<text x="886" y="869" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">timeline(events) → TimelineEntry[]</text>
+<text x="886" y="886" text-anchor="middle" font-size="11" fill="#c2410c">GET /api/events · the events page</text>
+<text x="886" y="901" text-anchor="middle" font-size="11" fill="#c2410c">one sentence per event type</text>
+<rect id="read2" x="1076" y="850" width="340" height="62" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1"/>
+<text x="1246" y="869" text-anchor="middle" font-size="12" font-weight="600" fill="#9a3412">compareWithBroker(watchlist, holdings)</text>
+<text x="1246" y="886" text-anchor="middle" font-size="11" fill="#c2410c">→ ShareDifference[] · GET /api/broker</text>
+<text x="1246" y="901" text-anchor="middle" font-size="11" fill="#c2410c">the checking page: my count next to the broker's</text>
+<path d="M16,145 L6,145 L6,881 L353,881" fill="none" stroke="#555" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<text x="180" y="873" text-anchor="middle" font-size="11" fill="#6b7280">the page shows them</text>
+<path d="M1644,215 L1654,215 L1654,881 L1419,881" fill="none" stroke="#555" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+<text x="1536" y="873" text-anchor="middle" font-size="11" fill="#6b7280">events feed the projections</text>
+<rect id="root" x="16" y="932" width="1628" height="58" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+<text x="830" y="951" text-anchor="middle" font-weight="600" fill="#92400e">src/main.ts · composition root</text>
+<text x="830" y="967" text-anchor="middle" font-size="11" fill="#b45309">picks the plugs: SqlEventStore on data/watchlist.sqlite · FakeMarket · KeywordNewsStructurer · FileBroker and FileBankAccount on outside/*.json · newId = randomUUID().slice(0, 8) · now = the clock in MY_TZ</text>
+<text x="830" y="982" text-anchor="middle" font-size="11" fill="#b45309">wires: createApp(deps) + express.static(public) on PORT 3200 · WATCHLIST_DATA and WATCHLIST_OUTSIDE point a trial copy at other folders</text>
+</svg>

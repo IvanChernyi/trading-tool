@@ -8,6 +8,7 @@ answered.
 I place orders at the broker myself and then write down what happened.
 
 The design is in [docs/design.svg](docs/design.svg).
+The code as built, drawn as a hexagon (functions, sockets, plugs and routes), is in [docs/hexagon.svg](docs/hexagon.svg).
 
 ## Run it
 
