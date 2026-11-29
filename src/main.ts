@@ -22,7 +22,9 @@ function todayIn(timeZone: string): string {
 
 function main(): void {
     const root = path.join(__dirname, '..');
-    const dataDir = path.join(root, 'data');
+    // A second copy of the app, for a demo or a trial, points these two at other folders.
+    const dataDir = process.env.WATCHLIST_DATA ?? path.join(root, 'data');
+    const outsideDir = process.env.WATCHLIST_OUTSIDE ?? path.join(root, 'outside');
     fs.mkdirSync(dataDir, { recursive: true });
     const db = new DatabaseSync(path.join(dataDir, 'watchlist.sqlite'));
     const timeZone = process.env.MY_TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -31,8 +33,8 @@ function main(): void {
         store: new SqlEventStore<WatchlistEvent>(db, 'watchlist_events', WatchlistEventSchema),
         market: new FakeMarket(),                                             // swap for a real market data plug later
         news: new KeywordNewsStructurer(),                                    // swap for a local language model later
-        broker: new FileBroker(path.join(root, 'outside', 'broker.json')),    // the outside world, played by two files
-        bank: new FileBankAccount(path.join(root, 'outside', 'bank.json')),
+        broker: new FileBroker(path.join(outsideDir, 'broker.json')),         // the outside world, played by two files
+        bank: new FileBankAccount(path.join(outsideDir, 'bank.json')),
         newId: () => randomUUID().slice(0, 8),
         now: () => ({ at: new Date().toISOString(), today: todayIn(timeZone) }),
     };

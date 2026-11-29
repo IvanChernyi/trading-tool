@@ -3,9 +3,10 @@
 // anything from outside is fetched first, then handed to a pure function.
 
 import { BankAccount } from '../domain/bankAccount';
-import { Broker } from '../domain/broker';
+import { Broker, Position } from '../domain/broker';
 import { CONFLICT, EventStore } from '../domain/eventStore';
 import { Market } from '../domain/market';
+import { NewsItem } from '../domain/news';
 import { NewsStructurer } from '../domain/newsStructurer';
 import { Result } from '../domain/result';
 import { Now } from '../domain/time';
@@ -80,15 +81,30 @@ export interface MyConclusion {
     decision: W.Decision;
 }
 
-// Fetch the numbers and the news (slow, unreliable), give the news structure, then let the watchlist decide.
-export async function reviewCompany(deps: Deps, conclusion: MyConclusion): Promise<Result<void>> {
-    const quote = await deps.market.quote(conclusion.symbol);
+// What the market says about a company right now: its numbers, and its news given structure.
+export interface Look {
+    priceCents: number;
+    pe: number | null;
+    news: NewsItem[];
+}
+
+// A read, not a command: nothing is recorded. It is what I look at before I conclude anything.
+export async function lookAt(deps: Deps, symbol: string): Promise<Result<Look>> {
+    const quote = await deps.market.quote(symbol);
     if (!quote.ok) return quote;
-    const raw = await deps.market.rawNews(conclusion.symbol);
+    const raw = await deps.market.rawNews(symbol);
     if (!raw.ok) return raw;
-    const news = await deps.news.structure(conclusion.symbol, raw.value);
+    const news = await deps.news.structure(symbol, raw.value);
     if (!news.ok) return news;
-    const review: W.CompanyReview = { ...conclusion, priceCents: quote.value.priceCents, pe: quote.value.pe, news: news.value };
+    return { ok: true, value: { priceCents: quote.value.priceCents, pe: quote.value.pe, news: news.value } };
+}
+
+// Fetch the numbers and the news (slow, unreliable), then let the watchlist decide.
+// The look is taken again here: what goes on the fact is what the market said when I concluded.
+export async function reviewCompany(deps: Deps, conclusion: MyConclusion): Promise<Result<void>> {
+    const look = await lookAt(deps, conclusion.symbol);
+    if (!look.ok) return look;
+    const review: W.CompanyReview = { ...conclusion, ...look.value };
     return onWatchlist(deps, (w, now) => W.reviewCompany(w, review, now));
 }
 
@@ -171,11 +187,21 @@ export async function explainDifference(deps: Deps, symbol: string, reason: stri
     return onWatchlist(deps, (w, now) => W.explainDifference(w, { symbol, reason, brokerShares: shares.value }, now));
 }
 
-// A read, not a command: where my record and the broker disagree right now.
-export async function differences(deps: Deps): Promise<Result<ShareDifference[]>> {
+// What the broker says right now, next to where my record disagrees with it.
+export interface BrokerCheck {
+    cashCents: number;
+    positions: Position[];
+    differences: ShareDifference[];
+}
+
+// A read, not a command.
+export async function checkAgainstBroker(deps: Deps): Promise<Result<BrokerCheck>> {
     const loaded = loadWatchlist(deps);
     if (!loaded.ok) return loaded;
     const holdings = await deps.broker.holdings();
     if (!holdings.ok) return holdings;
-    return { ok: true, value: compareWithBroker(loaded.value.state, holdings.value) };
+    return {
+        ok: true,
+        value: { cashCents: holdings.value.cashCents, positions: holdings.value.positions, differences: compareWithBroker(loaded.value.state, holdings.value) },
+    };
 }

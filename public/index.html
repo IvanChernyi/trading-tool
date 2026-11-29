@@ -3,191 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Watchlist</title>
-<style>
-  :root { --ink: #1c1e21; --soft: #6b7280; --line: #e5e7eb; --card: #ffffff; --bg: #f6f7f9; --accent: #4f46e5; --good: #166534; --bad: #b91c1c; --warn: #92400e; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
-  header { padding: 18px 24px 6px; }
-  h1 { margin: 0; font-size: 22px; }
-  header p { margin: 4px 0 0; color: var(--soft); }
-  main { padding: 10px 24px 40px; display: grid; gap: 16px; max-width: 1180px; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; min-width: 0; }
-  h2 { margin: 0 0 10px; font-size: 16px; }
-  h2 small { font-weight: 400; color: var(--soft); font-size: 13px; margin-left: 6px; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 12px; color: var(--soft); font-weight: 600; }
-  form.row, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
-  input, select, button { font: inherit; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
-  input.small { width: 90px; } input.wide { flex: 1 1 260px; }
-  button { cursor: pointer; background: var(--accent); color: #fff; border-color: var(--accent); }
-  button.quiet { background: #fff; color: var(--ink); border-color: #cbd5e1; }
-  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); margin-right: 4px; }
-  .considered { background: #e0f2fe; } .owned { background: #dcfce7; } .sold { background: #f3f4f6; }
-  .mark { background: #fffbeb; border-color: #d97706; color: var(--warn); }
-  .pos { color: var(--good); } .neg { color: var(--bad); }
-  .muted { color: var(--soft); }
-  #message { position: sticky; top: 0; z-index: 2; padding: 9px 24px; font-weight: 600; }
-  #message.error { background: #fee2e2; color: var(--bad); } #message.done { background: #dcfce7; color: var(--good); }
-  ol.events { margin: 0; padding-left: 26px; max-height: 260px; overflow: auto; font-size: 13px; }
-  .news { margin: 2px 0 0; padding: 0; list-style: none; font-size: 12.5px; }
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23256abf'/%3E%3Cpath d='M7 21l6-6.5 4.5 4 4.5-8 3 4.5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css">
+<script>
+  // the chosen theme, before the first paint
+  try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 </head>
 <body>
-<header>
-  <h1>Watchlist</h1>
-  <p>Every company I own or consider, and everything I do about them. This app only records: it never places an order and never moves money.</p>
-</header>
-<div id="message" hidden></div>
-<main>
-  <section>
-    <h2>Following <small>companies I own or consider</small></h2>
-    <form class="row" id="add-company">
-      <input name="symbol" placeholder="Symbol" class="small" required>
-      <input name="name" placeholder="Name" required>
-      <input name="reason" placeholder="Why: its moat, in a sentence" class="wide" required>
-      <button>Add company</button>
-    </form>
-    <table id="companies"></table>
-  </section>
+<a class="skip" id="skip" href="#/">Skip to the page</a>
 
-  <section>
-    <h2>Reviewing <small id="review-status"></small></h2>
-    <div class="row">
-      <button id="open-review">Open a review</button>
-      <button id="close-review" class="quiet">Close the review</button>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l4.5-5 3.5 3 3.5-6L20 13"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Watchlist</div>
+        <div class="brand-sub">my brokerage routine</div>
+      </div>
     </div>
-    <table id="review-table"></table>
-  </section>
 
-  <section>
-    <h2>Funding <small id="budget-line"></small></h2>
-    <div class="row">
-      <button id="set-budget">Set the budget from the bank</button>
-      <form class="row" id="deposit"><input name="amount" placeholder="Deposit seen, $" class="small" required><button class="quiet">Note deposit</button></form>
-      <form class="row" id="withdrawal"><input name="amount" placeholder="Withdrawal, $" class="small" required><button class="quiet">Note withdrawal</button></form>
-      <form class="row" id="dividend"><input name="symbol" placeholder="Symbol" class="small" required><input name="amount" placeholder="Dividend, $" class="small" required><button class="quiet">Note dividend</button></form>
+    <nav class="nav" id="nav" aria-label="Parts of the watchlist"></nav>
+
+    <div class="side-foot">
+      <div class="only-records">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19 4 20zM13.5 7l3.5 3.5"/></svg>
+        <div><strong>It only records.</strong> I place orders and move money at the broker myself.</div>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="theme" style="justify-content: flex-start"></button>
     </div>
-  </section>
+  </aside>
 
-  <section>
-    <h2>Ordering <small>a record of what I asked the broker for, and what came back</small></h2>
-    <form class="row" id="request-order">
-      <input name="symbol" placeholder="Symbol" class="small" required>
-      <select name="side"><option value="buy">buy</option><option value="sell">sell</option></select>
-      <input name="quantity" placeholder="Quantity" class="small" required>
-      <input name="limit" placeholder="Limit, $" class="small" required>
-      <button>Record the request</button>
-    </form>
-    <table id="orders"></table>
-  </section>
+  <div class="main-col">
+    <div class="content">
+      <section class="kpis" id="glance" aria-label="At a glance"></section>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+</div>
 
-  <section>
-    <h2>Checking <small>where my record and the broker disagree; the broker wins</small></h2>
-    <table id="differences"></table>
-  </section>
+<dialog class="drawer" id="panel" aria-label="Company"></dialog>
+<div class="toasts" id="toasts"></div>
+<noscript><p style="padding: 24px">The watchlist needs JavaScript to draw its pages.</p></noscript>
 
-  <section>
-    <h2>Events <small>the watchlist's one stream</small></h2>
-    <ol class="events" id="events"></ol>
-  </section>
-</main>
-
-<script>
-const $ = (id) => document.getElementById(id);
-const money = (cents) => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const toCents = (text) => Math.round(Number(String(text).replace(/[$,\s]/g, '')) * 100);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-
-function say(text, kind) {
-  const m = $('message');
-  m.textContent = text; m.className = kind; m.hidden = !text;
-}
-
-async function call(method, url, body) {
-  const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  const json = await res.json().catch(() => ({ ok: false, error: 'the server did not answer in the expected shape' }));
-  if (!json.ok) throw new Error(json.error);
-  return json.value;
-}
-
-async function act(method, url, body, done) {
-  try { await call(method, url, body); say(done, 'done'); }
-  catch (err) { say(err.message, 'error'); }
-  await refresh();
-}
-
-function describe(e) {
-  const d = { ...e }; delete d.type; delete d.watchlistId; delete d.at; delete d.seq;
-  if (d.news) d.news = d.news.length + ' news item(s)';
-  return Object.entries(d).map(([k, v]) => `${k}: ${v}`).join(' · ');
-}
-
-async function refresh() {
-  let view, diffs;
-  try { view = await call('GET', '/api/watchlist'); } catch (err) { say(err.message, 'error'); return; }
-  try { diffs = await call('GET', '/api/differences'); } catch (err) { diffs = null; $('differences').innerHTML = `<tr><td class="neg">${esc(err.message)}</td></tr>`; }
-
-  $('companies').innerHTML = view.companies.length ? '<tr><th>Symbol</th><th>Name and reason</th><th>Stage</th><th>Shares</th><th>Last review</th><th></th></tr>' + view.companies.map((c) => {
-    const r = c.lastReview;
-    const news = r && r.news.length ? '<ul class="news">' + r.news.map((n) => `<li class="${n.positive ? 'pos' : 'neg'}">${n.positive ? '+' : '−'} ${esc(n.name)} <span class="muted">(${n.impact}, ${n.date})</span></li>`).join('') + '</ul>' : '';
-    const last = r ? `${r.reportDate}: ${money(r.priceCents)}, P/E ${r.pe ?? 'none'}, moat ${r.moat}, <strong>${r.decision}</strong>${news}` : '<span class="muted">not reviewed yet</span>';
-    return `<tr><td><strong>${esc(c.symbol)}</strong></td><td>${esc(c.name)}<div class="muted">${esc(c.reason)}</div></td><td><span class="tag ${c.stage}">${c.stage}</span></td><td>${c.shares}</td><td>${last}</td>
-      <td><button class="quiet" data-rename="${esc(c.symbol)}">Rename</button> <button class="quiet" data-drop="${esc(c.symbol)}">Stop following</button></td></tr>`;
-  }).join('') : '<tr><td class="muted">Nothing followed yet. Add a company above.</td></tr>';
-
-  const open = view.openReview;
-  $('review-status').textContent = open ? `open, as of ${open.reportDate} · ${open.reviewed.length} of ${view.companies.length} reviewed` : 'no review is open';
-  $('open-review').hidden = !!open; $('close-review').hidden = !open;
-  $('review-table').innerHTML = open && view.companies.length ? '<tr><th>Company</th><th>Moat</th><th>Decision</th><th></th></tr>' + view.companies.map((c) =>
-    `<tr><td><strong>${esc(c.symbol)}</strong> ${open.reviewed.includes(c.symbol) ? '<span class="tag owned">reviewed</span>' : ''}</td>
-      <td><select data-moat="${esc(c.symbol)}"><option>holds</option><option>in doubt</option></select></td>
-      <td><select data-decision="${esc(c.symbol)}"><option>hold</option><option>buy</option><option>sell</option></select></td>
-      <td><button data-review="${esc(c.symbol)}">Fetch the numbers and record</button></td></tr>`).join('') : '';
-
-  $('budget-line').innerHTML = `budget ${money(view.budgetCents)} · open buys ${money(view.plannedBuyCents)}` + (view.overBudgetCents ? ` · <span class="neg">${money(view.overBudgetCents)} over the budget (a suggestion, not a rule)</span>` : '');
-
-  $('orders').innerHTML = view.orders.length ? '<tr><th>Order</th><th>What</th><th>Marks</th><th>Status</th><th></th></tr>' + view.orders.slice().reverse().map((o) => {
-    const marks = (o.offList ? '<span class="tag mark">off the list</span>' : '') + (o.offCycle ? '<span class="tag mark">between reviews</span>' : '') || '<span class="muted">none</span>';
-    const actions = o.status === 'open'
-      ? `<input class="small" placeholder="Qty" data-qty="${o.orderId}" value="${o.quantity}"> <input class="small" placeholder="Price, $" data-price="${o.orderId}"> <button data-complete="${o.orderId}">Completed</button> <button class="quiet" data-expire="${o.orderId}">Expired</button> <button class="quiet" data-cancel="${o.orderId}">Cancel</button>`
-      : (o.status === 'completed' ? `<span class="muted">${o.completedQuantity} of ${o.quantity}</span>` : '');
-    return `<tr><td>${esc(o.orderId)}</td><td>${o.side} ${o.quantity} <strong>${esc(o.symbol)}</strong> at up to ${money(o.limitCents)} <span class="muted">(saw ${money(o.priceSeenCents)})</span></td><td>${marks}</td><td>${o.status}</td><td>${actions}</td></tr>`;
-  }).join('') : '<tr><td class="muted">No orders recorded yet.</td></tr>';
-
-  if (diffs) $('differences').innerHTML = diffs.length ? '<tr><th>Symbol</th><th>My record</th><th>The broker</th><th></th></tr>' + diffs.map((d) => d.onWatchlist
-    ? `<tr><td><strong>${esc(d.symbol)}</strong></td><td>${d.mine}</td><td>${d.broker}</td><td><input placeholder="Reason" data-reason="${esc(d.symbol)}"> <button data-explain="${esc(d.symbol)}">Explain and adopt</button> <input class="small" placeholder="Ratio 4:1" data-ratio="${esc(d.symbol)}"> <button class="quiet" data-split="${esc(d.symbol)}">It was a split</button></td></tr>`
-    : `<tr><td><strong>${esc(d.symbol)}</strong></td><td>${d.mine}</td><td>${d.broker}</td><td class="muted">held at the broker, not on the watchlist: add it above to follow it</td></tr>`).join('')
-    : '<tr><td class="muted">My record agrees with the broker.</td></tr>';
-
-  $('events').innerHTML = view.events.slice().reverse().map((e) => `<li value="${e.seq}"><strong>${e.type}</strong> <span class="muted">${esc(describe(e))}</span></li>`).join('');
-}
-
-const form = (id, handler) => $(id).addEventListener('submit', (ev) => { ev.preventDefault(); handler(Object.fromEntries(new FormData(ev.target)), ev.target); });
-form('add-company', (f, el) => act('POST', '/api/companies', f, `${f.symbol.toUpperCase()} is on the watchlist.`).then(() => el.reset()));
-form('deposit', (f, el) => act('POST', '/api/deposits', { amountCents: toCents(f.amount) }, 'Deposit noted.').then(() => el.reset()));
-form('withdrawal', (f, el) => act('POST', '/api/withdrawals', { amountCents: toCents(f.amount) }, 'Withdrawal noted.').then(() => el.reset()));
-form('dividend', (f, el) => act('POST', '/api/dividends', { symbol: f.symbol, amountCents: toCents(f.amount) }, 'Dividend noted.').then(() => el.reset()));
-form('request-order', (f, el) => act('POST', '/api/orders', { symbol: f.symbol, side: f.side, quantity: Number(f.quantity), limitCents: toCents(f.limit) }, 'The request is recorded. Place the real order at your broker yourself.').then(() => el.reset()));
-$('open-review').onclick = () => act('POST', '/api/review/open', null, 'A review is open.');
-$('close-review').onclick = () => act('POST', '/api/review/close', null, 'The review is closed.');
-$('set-budget').onclick = () => act('POST', '/api/budget', null, 'The budget is what the bank sent.');
-
-document.addEventListener('click', (ev) => {
-  const d = ev.target.dataset; if (!d) return;
-  const pick = (attr, key) => document.querySelector(`[data-${attr}="${CSS.escape(key)}"]`).value;
-  if (d.rename) { const s = prompt('New symbol', d.rename); const n = s && prompt('New name'); if (s && n) act('POST', `/api/companies/${encodeURIComponent(d.rename)}/rename`, { newSymbol: s, newName: n }, 'Renamed.'); }
-  if (d.drop) { const r = prompt(`Why stop following ${d.drop}?`); if (r) act('POST', `/api/companies/${encodeURIComponent(d.drop)}/drop`, { reason: r }, `Stopped following ${d.drop}.`); }
-  if (d.review) act('POST', `/api/review/companies/${encodeURIComponent(d.review)}`, { moat: pick('moat', d.review), decision: pick('decision', d.review) }, `${d.review} reviewed.`);
-  if (d.complete) act('POST', `/api/orders/${d.complete}/complete`, { quantity: Number(pick('qty', d.complete)), priceCents: toCents(pick('price', d.complete)) }, 'Completion recorded.');
-  if (d.expire) act('POST', `/api/orders/${d.expire}/expire`, null, 'Recorded as expired.');
-  if (d.cancel) act('POST', `/api/orders/${d.cancel}/cancel`, null, 'Recorded as cancelled.');
-  if (d.explain) act('POST', '/api/differences/explain', { symbol: d.explain, reason: pick('reason', d.explain) }, "The broker's count is adopted.");
-  if (d.split) act('POST', '/api/splits', { symbol: d.split, ratio: pick('ratio', d.split) }, "The split is noted and the broker's count adopted.");
-});
-
-refresh();
-</script>
+<script type="module" src="/js/app.js"></script>
 </body>
 </html>

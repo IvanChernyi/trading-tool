@@ -5,6 +5,7 @@ import express, { Express, Response } from 'express';
 import { z } from 'zod';
 import * as C from '../commands/watchlist';
 import { Result } from '../domain/result';
+import { timeline } from '../projections/timeline';
 import { watchlistView } from '../projections/watchlistView';
 
 const text = z.string().trim().min(1);
@@ -73,9 +74,11 @@ export function createApp(deps: C.Deps): Express {
     app.post('/api/splits', (req, res) => withBody(SplitBody, req.body, res, (b) => C.noteSplit(deps, b.symbol, b.ratio)));
     app.post('/api/differences/explain', (req, res) => withBody(ExplainBody, req.body, res, (b) => C.explainDifference(deps, b.symbol, b.reason)));
 
-    // reads
+    // reads: nothing below records anything
     app.get('/api/watchlist', (_req, res) => reply(res, () => watchlistView(deps.store.read(C.STREAM))));
-    app.get('/api/differences', (_req, res) => reply(res, () => C.differences(deps)));
+    app.get('/api/events', (_req, res) => reply(res, () => ({ ok: true as const, value: timeline(deps.store.read(C.STREAM)) })));
+    app.get('/api/broker', (_req, res) => reply(res, () => C.checkAgainstBroker(deps)));
+    app.get('/api/look/:symbol', (req, res) => reply(res, () => C.lookAt(deps, req.params.symbol)));
 
     return app;
 }

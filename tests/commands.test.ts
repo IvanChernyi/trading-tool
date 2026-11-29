@@ -60,6 +60,18 @@ describe('reviewing fetches first, then decides', () => {
     });
 });
 
+describe('looking before concluding', () => {
+    it('gives the numbers and the structured news, and records nothing', async () => {
+        const deps = makeDeps();
+        assert.deepEqual(ok(await C.lookAt(deps, 'AAPL')), { priceCents: 19_000, pe: 28.5, news: structured });
+        assert.deepEqual(types(deps), []);
+    });
+
+    it('a symbol the market does not know fails with its message', async () => {
+        assert.equal(refused(await C.lookAt(makeDeps(), 'ZZZZ')), 'the market does not know ZZZZ');
+    });
+});
+
 describe('funding', () => {
     it('the budget is what the bank sent, with the day it arrived', async () => {
         const deps = makeDeps();
@@ -98,10 +110,15 @@ describe("checking against the broker", () => {
     it("lists where my record and the broker disagree, and what the broker holds that I don't follow", async () => {
         const deps = makeDeps();
         ok(C.addCompany(deps, apple));
-        assert.deepEqual(ok(await C.differences(deps)), [
+        assert.deepEqual(ok(await C.checkAgainstBroker(deps)).differences, [
             { symbol: 'AAPL', mine: 0, broker: 40, onWatchlist: true },
             { symbol: 'MSFT', mine: 0, broker: 5, onWatchlist: false },
         ]);
+    });
+
+    it("shows the broker's cash and positions as the broker states them", async () => {
+        const check = ok(await C.checkAgainstBroker(makeDeps()));
+        assert.deepEqual([check.cashCents, check.positions], [250_000, [{ symbol: 'AAPL', shares: 40 }, { symbol: 'MSFT', shares: 5 }]]);
     });
 
     it("a split adopts the broker's count, fetched from the broker", async () => {
@@ -109,7 +126,7 @@ describe("checking against the broker", () => {
         ok(C.addCompany(deps, apple));
         ok(await C.noteSplit(deps, 'AAPL', '4:1'));
         assert.equal(findCompany(ok(C.loadWatchlist(deps)).state, 'AAPL')!.shares, 40);
-        assert.deepEqual(ok(await C.differences(deps)).map((d) => d.symbol), ['MSFT'], 'AAPL now agrees with the broker');
+        assert.deepEqual(ok(await C.checkAgainstBroker(deps)).differences.map((d) => d.symbol), ['MSFT'], 'AAPL now agrees with the broker');
     });
 });
 

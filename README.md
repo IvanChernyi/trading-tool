@@ -35,9 +35,9 @@ Needs Node 24 or newer (it uses the built-in `node:sqlite`). Events are kept in
 | The bank account | when money arrives and how much | `outside/bank.json`, which I edit by hand |
 
 To play the outside world, edit the two files in `outside/`. The bank file is read when I press
-"Set the budget from the bank"; the broker file is read each time the page loads, and the Checking
-section lists every company where my share count and the broker's disagree. Each file is checked
-with zod on the way in, because it is data from outside.
+"Set the budget from the bank"; the broker file is read each time the page is drawn (and again when
+I come back to the window), and the Checking page lists every company where my share count and the
+broker's disagree. Each file is checked with zod on the way in, because it is data from outside.
 
 Raw news is turned into structured items (`name`, `positive`, `impact: low | medium | high`,
 `date`) by a `NewsStructurer`. Today that is a keyword matcher. A local language model plugs in at
@@ -55,6 +55,7 @@ src/storage/      event store plugs (SQLite, in-memory)
 src/market/  src/news/  src/broker/  src/bank/    plugs for the outside
 src/http/         thin routes: check the body, call a command, reply
 src/main.ts       composition root: the only place that names a file, a plug, the clock or the port
+public/           the interface: plain HTML, CSS and JavaScript modules, no build step
 ```
 
 Nothing in `src/domain/` imports from any other folder, awaits, reads a clock, or mints an id.
@@ -100,7 +101,40 @@ Every function is `(watchlist, input, now) => Result<WatchlistEvent[]>`.
 | | `explainDifference` | `DifferenceExplained` (the broker's share count is adopted) |
 
 A company's stage (considered, owned, sold) is worked out from its shares, not stored.
+A renamed company is the same entry: what the latest review decided and its orders, open or
+answered, follow it to the new symbol. The stored facts keep the symbol they were recorded with.
 Wrong events stay; a correction is another event.
+
+## The interface
+
+Six pages, named after the parts of the aggregate, plus the stream itself:
+
+| Page | What it is for |
+|---|---|
+| Following | the companies, their stage and last review; a side panel with everything recorded about one |
+| Reviewing | the open review: what the market says about each company, then my conclusion; closed reviews below |
+| Funding | the budget against the open buys, the broker's cash, and a ledger of the money facts |
+| Ordering | orders waiting for the broker, with the three answers; answered orders below |
+| Checking | where my record and the broker disagree, and the two ways to settle it |
+| Events | every fact as a sentence, newest first; unfold one to see the stored event |
+
+The page holds no business rules. It checks only that what I typed can be read (a number is a
+number); every decision is the server's, and a refusal is shown in the domain's own words.
+What the page needs beyond the aggregate's state comes from the read side, where it is tested:
+
+```
+GET /api/watchlist      the view: companies, reviews, orders, funding   (src/projections/watchlistView.ts)
+GET /api/events         the stream as sentences                         (src/projections/timeline.ts)
+GET /api/broker         the broker's cash and positions, and the differences
+GET /api/look/:symbol   what the market says about a company right now; nothing is recorded
+```
+
+The JavaScript in `public/js/` is type-checked against the server's own view types through JSDoc
+(`public/tsconfig.json`), so a change to a projection that the page does not follow fails
+`npm run typecheck`. Light and dark themes follow the system, or the button in the corner.
+
+`WATCHLIST_DATA` and `WATCHLIST_OUTSIDE` point a second copy of the app at other folders, for a
+trial run that leaves the real record alone.
 
 ## Choices worth a second look
 
@@ -108,6 +142,8 @@ Wrong events stay; a correction is another event.
 - "Off cycle" means the latest review did not decide that side for that company. Decisions are
   cleared when a new review opens.
 - The budget is whatever the bank file says at the moment the button is pressed.
+- A review records what the market says at the moment I conclude, not at the moment I looked. The
+  page shows the look and when it was taken; the server looks again when it records.
 - There is one watchlist, in one stream called `watchlist`.
 
 ## Tests
