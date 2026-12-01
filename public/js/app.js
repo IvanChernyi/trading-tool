@@ -67,10 +67,10 @@ function drawPanel() {
     }
 }
 
-panel.addEventListener('close', () => {
-    panel.replaceChildren();
-    if (state.route.page === 'following' && state.route.arg) go('following');
-});
+panel.addEventListener('close', () => panel.replaceChildren());
+// Escape closes the panel, so the address stops naming the company. Only then: when the page itself closes
+// the panel (a company that has just been renamed is gone under its old symbol), the address is left alone.
+panel.addEventListener('cancel', () => go('following'));
 panel.addEventListener('click', (event) => { if (event.target === panel) go('following'); });   // a click on the dimmed page behind
 
 window.addEventListener('hashchange', () => {

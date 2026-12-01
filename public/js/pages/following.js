@@ -1,7 +1,7 @@
 // @ts-check
 // Following: every company I own or consider, and a panel with everything recorded about one of them.
 
-import { addCompany, noteDividend, renameCompany, requestOrder, stopFollowing } from '../actions.js';
+import { changeSymbol, followCompany, noteDividend, requestOrder, stopFollowing } from '../actions.js';
 import { button, decisionBadge, empty, markBadges, moatBadge, newsList, newsTally, pageHead, sideBadge, stageBadge, statusBadge } from '../components.js';
 import { h, icon } from '../dom.js';
 import { capital, change, day, money, ratio } from '../format.js';
@@ -21,13 +21,13 @@ export function render() {
         .filter((c) => !query || `${c.symbol} ${c.name} ${c.reason}`.toLowerCase().includes(query));
 
     const head = pageHead('Following', 'Every company I own or consider, and why.',
-        button('Add a company', { variant: 'primary', icon: 'plus', onClick: () => addCompany() }));
+        button('Add a company', { variant: 'primary', icon: 'plus', onClick: () => followCompany() }));
 
     if (all.length === 0) {
         return [head, empty({
             icon: 'following', title: 'Nothing followed yet',
             text: 'Add the first company I own or consider, with the reason I like it. Reviews, orders and dividends hang off it from then on.',
-            action: button('Add a company', { variant: 'primary', icon: 'plus', onClick: () => addCompany() }),
+            action: button('Add a company', { variant: 'primary', icon: 'plus', onClick: () => followCompany() }),
         })];
     }
 
@@ -146,7 +146,7 @@ export function panel() {
             button('Record an order', { icon: 'ordering', small: true, onClick: () => requestOrder({ symbol: c.symbol }) }),
             button('Note a dividend', { icon: 'coin', small: true, onClick: () => noteDividend(c.symbol) }),
             h('span', { class: 'spacer' }),
-            button('Rename', { variant: 'ghost', small: true, onClick: () => renameCompany(c) }),
+            button('Rename', { variant: 'ghost', small: true, onClick: () => changeSymbol(c) }),
             button('Stop following', { variant: 'ghost', small: true, onClick: () => stopFollowing(c) })),
     ];
 }

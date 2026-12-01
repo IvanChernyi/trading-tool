@@ -1,7 +1,7 @@
 // @ts-check
 // Checking: where my record and the broker disagree. The broker is the source of truth, so its count is adopted.
 
-import { addCompany, explainDifference, noteSplit } from '../actions.js';
+import { followCompany, explainDifference, noteSplit } from '../actions.js';
 import { button, empty, note, pageHead, sectionHead } from '../components.js';
 import { h, icon } from '../dom.js';
 import { money, plural } from '../format.js';
@@ -62,5 +62,5 @@ function differenceCard(d) {
             ? h('div', { class: 'row' },
                 button('It was a split', { small: true, onClick: () => noteSplit(d) }),
                 button('Explain and adopt', { small: true, variant: 'primary', onClick: () => explainDifference(d) }))
-            : button(`Follow ${d.symbol}`, { small: true, icon: 'plus', onClick: () => addCompany({ symbol: d.symbol }) }));
+            : button(`Follow ${d.symbol}`, { small: true, icon: 'plus', onClick: () => followCompany({ symbol: d.symbol }) }));
 }

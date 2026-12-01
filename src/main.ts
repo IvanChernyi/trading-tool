@@ -9,7 +9,7 @@ import express from 'express';
 import { FileBankAccount } from './bank/fileBankAccount';
 import { FileBroker } from './broker/fileBroker';
 import { Deps } from './commands/watchlist';
-import { WatchlistEvent, WatchlistEventSchema } from './domain/watchlist';
+import { RecordedWatchlistEventSchema, WatchlistEvent } from './domain/watchlist';
 import { createApp } from './http/app';
 import { FakeMarket } from './market/fakeMarket';
 import { KeywordNewsStructurer } from './news/keywordNewsStructurer';
@@ -30,7 +30,7 @@ function main(): void {
     const timeZone = process.env.MY_TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     const deps: Deps = {
-        store: new SqlEventStore<WatchlistEvent>(db, 'watchlist_events', WatchlistEventSchema),
+        store: new SqlEventStore<WatchlistEvent>(db, 'watchlist_events', RecordedWatchlistEventSchema),   // older names are read under today's
         market: new FakeMarket(),                                             // swap for a real market data plug later
         news: new KeywordNewsStructurer(),                                    // swap for a local language model later
         broker: new FileBroker(path.join(outsideDir, 'broker.json')),         // the outside world, played by two files

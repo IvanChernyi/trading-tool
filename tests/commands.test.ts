@@ -44,7 +44,7 @@ describe('a watchlist nobody has touched', () => {
 describe('reviewing fetches first, then decides', () => {
     it('copies the price, the P/E and the structured news onto the fact', async () => {
         const deps = makeDeps();
-        ok(C.addCompany(deps, apple));
+        ok(C.followCompany(deps, apple));
         ok(C.openReview(deps));
         ok(await C.reviewCompany(deps, { symbol: 'AAPL', moat: 'holds', decision: 'buy' }));
 
@@ -72,19 +72,30 @@ describe('looking before concluding', () => {
     });
 });
 
+describe('following', () => {
+    it('a ticker change and a correction are two commands, and each records its own fact', () => {
+        const deps = makeDeps();
+        ok(C.followCompany(deps, apple));
+        ok(C.noteTickerChange(deps, { symbol: 'AAPL', newSymbol: 'APPL', newName: 'Apple Inc' }));
+        ok(C.correctSymbol(deps, { symbol: 'APPL', rightSymbol: 'AAPL', rightName: 'Apple' }));
+        assert.deepEqual(types(deps), ['CompanyFollowed', 'TickerChanged', 'SymbolCorrected']);
+        assert.equal(findCompany(ok(C.loadWatchlist(deps)).state, 'AAPL')?.name, 'Apple');
+    });
+});
+
 describe('funding', () => {
     it('the budget is what the bank sent, with the day it arrived', async () => {
         const deps = makeDeps();
-        ok(await C.setBudget(deps));
+        ok(await C.receiveMoneyForOrders(deps));
         const set = deps.store.read(C.STREAM)[0];
-        assert.deepEqual(set.type === 'BudgetSet' && [set.amountCents, set.receivedOn], [150_000, '2026-11-20']);
+        assert.deepEqual(set.type === 'MoneyForOrdersReceived' && [set.amountCents, set.receivedOn], [150_000, '2026-11-20']);
     });
 });
 
 describe('a review, then an order, then what came back', () => {
     it('the order the review decided carries no marks, copies the price seen, and its completion makes the company owned', async () => {
         const deps = makeDeps();
-        ok(C.addCompany(deps, apple));
+        ok(C.followCompany(deps, apple));
         ok(C.openReview(deps));
         ok(await C.reviewCompany(deps, { symbol: 'AAPL', moat: 'holds', decision: 'buy' }));
         ok(C.closeReview(deps));
@@ -93,7 +104,7 @@ describe('a review, then an order, then what came back', () => {
         const requested = deps.store.read(C.STREAM).find((e) => e.type === 'OrderRequested');
         assert.deepEqual(requested && requested.type === 'OrderRequested' && [requested.priceSeenCents, requested.offList, requested.offCycle], [19_000, false, false]);
 
-        ok(C.recordOrderCompleted(deps, { orderId, quantity: 10, priceCents: 19_100 }));
+        ok(C.noteOrderCompleted(deps, { orderId, quantity: 10, priceCents: 19_100 }));
         const company = findCompany(ok(C.loadWatchlist(deps)).state, 'AAPL')!;
         assert.deepEqual([company.shares, stageOf(company)], [10, 'owned']);
     });
@@ -101,15 +112,15 @@ describe('a review, then an order, then what came back', () => {
     it('a buy off the list goes through, and puts the company on the list when it completes', async () => {
         const deps = makeDeps();
         const { orderId } = ok(await C.requestOrder(deps, { symbol: 'NEWCO', side: 'buy', quantity: 3, limitCents: 5_200 }));
-        ok(C.recordOrderCompleted(deps, { orderId, quantity: 3, priceCents: 5_100 }));
-        assert.deepEqual(types(deps), ['OrderRequested', 'CompanyAdded', 'OrderCompleted']);
+        ok(C.noteOrderCompleted(deps, { orderId, quantity: 3, priceCents: 5_100 }));
+        assert.deepEqual(types(deps), ['OrderRequested', 'CompanyFollowed', 'OrderCompleted']);
     });
 });
 
 describe("checking against the broker", () => {
     it("lists where my record and the broker disagree, and what the broker holds that I don't follow", async () => {
         const deps = makeDeps();
-        ok(C.addCompany(deps, apple));
+        ok(C.followCompany(deps, apple));
         assert.deepEqual(ok(await C.checkAgainstBroker(deps)).differences, [
             { symbol: 'AAPL', mine: 0, broker: 40, onWatchlist: true },
             { symbol: 'MSFT', mine: 0, broker: 5, onWatchlist: false },
@@ -123,7 +134,7 @@ describe("checking against the broker", () => {
 
     it("a split adopts the broker's count, fetched from the broker", async () => {
         const deps = makeDeps();
-        ok(C.addCompany(deps, apple));
+        ok(C.followCompany(deps, apple));
         ok(await C.noteSplit(deps, 'AAPL', '4:1'));
         assert.equal(findCompany(ok(C.loadWatchlist(deps)).state, 'AAPL')!.shares, 40);
         assert.deepEqual(ok(await C.checkAgainstBroker(deps)).differences.map((d) => d.symbol), ['MSFT'], 'AAPL now agrees with the broker');
@@ -139,6 +150,6 @@ describe('another window', () => {
             }
         }
         const deps = makeDeps({ store: new AnotherWindow() });
-        assert.equal(refused(C.addCompany(deps, apple)), 'the watchlist changed in another window; reload and try again');
+        assert.equal(refused(C.followCompany(deps, apple)), 'the watchlist changed in another window; reload and try again');
     });
 });

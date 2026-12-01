@@ -23,8 +23,9 @@ const DecisionSchema = z.enum(['buy', 'sell', 'hold']);
 
 export const WatchlistEventSchema = z.discriminatedUnion('type', [
     // following
-    Base.extend({ type: z.literal('CompanyAdded'), symbol: z.string(), name: z.string(), reason: z.string() }),
-    Base.extend({ type: z.literal('CompanyRenamed'), symbol: z.string(), newSymbol: z.string(), newName: z.string() }),
+    Base.extend({ type: z.literal('CompanyFollowed'), symbol: z.string(), name: z.string(), reason: z.string() }),
+    Base.extend({ type: z.literal('TickerChanged'), symbol: z.string(), newSymbol: z.string(), newName: z.string() }),       // the company changed
+    Base.extend({ type: z.literal('SymbolCorrected'), symbol: z.string(), rightSymbol: z.string(), rightName: z.string() }), // I had typed it wrong
     Base.extend({ type: z.literal('CompanyDropped'), symbol: z.string(), reason: z.string() }),
     // reviewing
     Base.extend({ type: z.literal('ReviewOpened'), reportDate: z.string() }),
@@ -34,7 +35,7 @@ export const WatchlistEventSchema = z.discriminatedUnion('type', [
     }),
     Base.extend({ type: z.literal('ReviewClosed') }),
     // funding
-    Base.extend({ type: z.literal('BudgetSet'), amountCents: cents, receivedOn: z.string() }),
+    Base.extend({ type: z.literal('MoneyForOrdersReceived'), amountCents: cents, receivedOn: z.string() }),
     Base.extend({ type: z.literal('DepositSeen'), amountCents: cents }),
     Base.extend({ type: z.literal('WithdrawalSeen'), amountCents: cents }),
     Base.extend({ type: z.literal('DividendNoted'), symbol: z.string(), amountCents: cents }),
@@ -52,6 +53,25 @@ export const WatchlistEventSchema = z.discriminatedUnion('type', [
 ]);
 
 export type WatchlistEvent = z.infer<typeof WatchlistEventSchema>;
+
+// Three facts were given names that say what I meant, on 2026-11-30. Facts recorded before that day
+// stay as they were stored, under the older name; they are read under today's.
+const OLDER_NAMES: Record<string, WatchlistEvent['type']> = {
+    CompanyAdded: 'CompanyFollowed',
+    CompanyRenamed: 'TickerChanged',
+    BudgetSet: 'MoneyForOrdersReceived',
+};
+
+function underTodaysName(recorded: unknown): unknown {
+    if (typeof recorded !== 'object' || recorded === null || !('type' in recorded) || typeof recorded.type !== 'string') return recorded;
+    const today = OLDER_NAMES[recorded.type];
+    return today ? { ...recorded, type: today } : recorded;
+}
+
+// What a store may hold: today's facts, and older ones under the name they were recorded with.
+// A store reads with this schema; everything inside the program uses WatchlistEventSchema's names.
+export const RecordedWatchlistEventSchema = z.preprocess(underTodaysName, WatchlistEventSchema);
+
 export type Side = z.infer<typeof SideSchema>;
 export type Moat = z.infer<typeof MoatSchema>;
 export type Decision = z.infer<typeof DecisionSchema>;
@@ -105,19 +125,12 @@ export function foldWatchlist(events: Stored<WatchlistEvent>[]): Result<Watchlis
 
 function apply(w: Watchlist, event: WatchlistEvent): Watchlist {
     switch (event.type) {
-        case 'CompanyAdded':
+        case 'CompanyFollowed':
             return { ...w, companies: [...w.companies, { symbol: event.symbol, name: event.name, reason: event.reason, shares: 0, everOwned: false }] };
-        case 'CompanyRenamed': {
-            // A renamed company is the same entry, so everything known under its old symbol goes with it:
-            // what the latest review decided, and its orders, open or answered.
-            const { [event.symbol]: decided, ...others } = w.decisions;
-            return {
-                ...w,
-                companies: w.companies.map((c) => (c.symbol === event.symbol ? { ...c, symbol: event.newSymbol, name: event.newName } : c)),
-                decisions: decided === undefined ? others : { ...others, [event.newSymbol]: decided },
-                orders: w.orders.map((o) => (o.symbol === event.symbol ? { ...o, symbol: event.newSymbol } : o)),
-            };
-        }
+        case 'TickerChanged':
+            return sameCompany(w, event.symbol, event.newSymbol, event.newName);
+        case 'SymbolCorrected':
+            return sameCompany(w, event.symbol, event.rightSymbol, event.rightName);
         case 'CompanyDropped':
             return { ...w, companies: w.companies.filter((c) => c.symbol !== event.symbol) };
         case 'ReviewOpened':
@@ -126,7 +139,7 @@ function apply(w: Watchlist, event: WatchlistEvent): Watchlist {
             return { ...w, decisions: { ...w.decisions, [event.symbol]: event.decision } };
         case 'ReviewClosed':
             return { ...w, review: undefined };
-        case 'BudgetSet':
+        case 'MoneyForOrdersReceived':
             return { ...w, budgetCents: event.amountCents };
         case 'DepositSeen':
         case 'WithdrawalSeen':
@@ -159,6 +172,19 @@ function apply(w: Watchlist, event: WatchlistEvent): Watchlist {
             // the broker's numbers win over mine
             return { ...w, companies: w.companies.map((c) => (c.symbol === event.symbol ? withShares(c, event.brokerShares) : c)) };
     }
+}
+
+// Whether the company changed its ticker or I had typed it wrong, it is the same entry on the list.
+// Everything known under the old symbol goes with it: what the latest review decided, and its orders,
+// open or answered.
+function sameCompany(w: Watchlist, symbol: string, toSymbol: string, toName: string): Watchlist {
+    const { [symbol]: decided, ...others } = w.decisions;
+    return {
+        ...w,
+        companies: w.companies.map((c) => (c.symbol === symbol ? { ...c, symbol: toSymbol, name: toName } : c)),
+        decisions: decided === undefined ? others : { ...others, [toSymbol]: decided },
+        orders: w.orders.map((o) => (o.symbol === symbol ? { ...o, symbol: toSymbol } : o)),
+    };
 }
 
 function withShares(company: Company, shares: number): Company {
@@ -203,31 +229,54 @@ export interface CompanyToFollow {
     reason: string;   // why I like it: the moat, in a sentence
 }
 
-export function addCompany(watchlist: Watchlist, toFollow: CompanyToFollow, now: Now): Happened {
+export function followCompany(watchlist: Watchlist, toFollow: CompanyToFollow, now: Now): Happened {
     const symbol = normalise(toFollow.symbol);
     const name = toFollow.name.trim();
     const reason = toFollow.reason.trim();
     if (!symbol) return refuse('a company needs a symbol');
     if (!name) return refuse('a company needs a name');
-    if (!reason) return refuse('say why you are adding it: the reason is part of the fact');
+    if (!reason) return refuse('say why you follow it: the reason is part of the fact');
     if (findCompany(watchlist, symbol)) return refuse(`${symbol} is already on the watchlist`);   // rule 1
-    return { ok: true, value: [{ type: 'CompanyAdded', watchlistId: watchlist.id, at: now.at, symbol, name, reason }] };
+    return { ok: true, value: [{ type: 'CompanyFollowed', watchlistId: watchlist.id, at: now.at, symbol, name, reason }] };
 }
 
-export interface NewIdentity {
+// One form, two intentions. The company itself changed its symbol or its name, and what was written
+// before stays true for its time; or I typed it wrong, and it was never called that.
+
+export interface TickerChange {
     symbol: string;
     newSymbol: string;
     newName: string;
 }
 
-export function renameCompany(watchlist: Watchlist, change: NewIdentity, now: Now): Happened {
+export function noteTickerChange(watchlist: Watchlist, change: TickerChange, now: Now): Happened {
     const symbol = normalise(change.symbol);
     const newSymbol = normalise(change.newSymbol);
     const newName = change.newName.trim();
-    if (!findCompany(watchlist, symbol)) return refuse(`${symbol} is not on the watchlist`);
+    const company = findCompany(watchlist, symbol);
+    if (!company) return refuse(`${symbol} is not on the watchlist`);
     if (!newSymbol || !newName) return refuse('the new symbol and the new name are both needed');
     if (newSymbol !== symbol && findCompany(watchlist, newSymbol)) return refuse(`${newSymbol} is already on the watchlist`);   // rule 1
-    return { ok: true, value: [{ type: 'CompanyRenamed', watchlistId: watchlist.id, at: now.at, symbol, newSymbol, newName }] };
+    if (newSymbol === symbol && newName === company.name) return refuse('nothing changed: the symbol and the name are the same');
+    return { ok: true, value: [{ type: 'TickerChanged', watchlistId: watchlist.id, at: now.at, symbol, newSymbol, newName }] };
+}
+
+export interface Correction {
+    symbol: string;        // as I typed it
+    rightSymbol: string;   // as it should have been
+    rightName: string;
+}
+
+export function correctSymbol(watchlist: Watchlist, correction: Correction, now: Now): Happened {
+    const symbol = normalise(correction.symbol);
+    const rightSymbol = normalise(correction.rightSymbol);
+    const rightName = correction.rightName.trim();
+    const company = findCompany(watchlist, symbol);
+    if (!company) return refuse(`${symbol} is not on the watchlist`);
+    if (!rightSymbol || !rightName) return refuse('the right symbol and the right name are both needed');
+    if (rightSymbol !== symbol && findCompany(watchlist, rightSymbol)) return refuse(`${rightSymbol} is already on the watchlist`);   // rule 1
+    if (rightSymbol === symbol && rightName === company.name) return refuse('there is nothing to correct');
+    return { ok: true, value: [{ type: 'SymbolCorrected', watchlistId: watchlist.id, at: now.at, symbol, rightSymbol, rightName }] };
 }
 
 export function stopFollowing(watchlist: Watchlist, symbol: string, reason: string, now: Now): Happened {
@@ -283,10 +332,10 @@ export interface MoneyForOrders {
     receivedOn: string;
 }
 
-export function setBudget(watchlist: Watchlist, money: MoneyForOrders, now: Now): Happened {
+export function receiveMoneyForOrders(watchlist: Watchlist, money: MoneyForOrders, now: Now): Happened {
     if (!isPositiveInt(money.amountCents)) return refuse('the budget must be a positive whole number of cents');
     if (!isDate(money.receivedOn)) return refuse(`${money.receivedOn} is not a date`);
-    return { ok: true, value: [{ type: 'BudgetSet', watchlistId: watchlist.id, at: now.at, amountCents: money.amountCents, receivedOn: money.receivedOn }] };
+    return { ok: true, value: [{ type: 'MoneyForOrdersReceived', watchlistId: watchlist.id, at: now.at, amountCents: money.amountCents, receivedOn: money.receivedOn }] };
 }
 
 export function noteDeposit(watchlist: Watchlist, amountCents: number, now: Now): Happened {
@@ -351,7 +400,7 @@ export interface Completion {
 }
 
 // Two facts can come from one decision: a buy off the list also puts the company on the list.
-export function recordOrderCompleted(watchlist: Watchlist, completion: Completion, now: Now): Happened {
+export function noteOrderCompleted(watchlist: Watchlist, completion: Completion, now: Now): Happened {
     const order = openOrder(watchlist, completion.orderId);
     if (!order.ok) return order;
     if (!isPositiveInt(completion.quantity)) return refuse('the completed quantity must be a positive whole number');
@@ -363,13 +412,13 @@ export function recordOrderCompleted(watchlist: Watchlist, completion: Completio
     };
     const { symbol, side } = order.value;
     if (side === 'buy' && !findCompany(watchlist, symbol)) {
-        const added: WatchlistEvent = { type: 'CompanyAdded', watchlistId: watchlist.id, at: now.at, symbol, name: symbol, reason: 'bought off the list' };
+        const added: WatchlistEvent = { type: 'CompanyFollowed', watchlistId: watchlist.id, at: now.at, symbol, name: symbol, reason: 'bought off the list' };
         return { ok: true, value: [added, completed] };
     }
     return { ok: true, value: [completed] };
 }
 
-export function recordOrderExpired(watchlist: Watchlist, orderId: string, now: Now): Happened {
+export function noteOrderExpired(watchlist: Watchlist, orderId: string, now: Now): Happened {
     const order = openOrder(watchlist, orderId);
     if (!order.ok) return order;
     return { ok: true, value: [{ type: 'OrderExpired', watchlistId: watchlist.id, at: now.at, orderId }] };

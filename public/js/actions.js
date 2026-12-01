@@ -49,7 +49,7 @@ function symbolChoices() {
 // ---- following ------------------------------------------------------------------------------------
 
 /** @param {{ symbol?: string }} [prefill] */
-export function addCompany(prefill = {}) {
+export function followCompany(prefill = {}) {
     openDialog({
         title: 'Add a company',
         lead: 'Something I own or consider. Why I like it is part of the fact.',
@@ -67,20 +67,40 @@ export function addCompany(prefill = {}) {
     });
 }
 
-/** @param {CompanyRow} current */
-export function renameCompany(current) {
+/**
+ * One form, two intentions: the company changed its symbol or its name, or I typed it wrong.
+ * The form asks which, and each goes to its own route.
+ * @param {CompanyRow} current
+ */
+export function changeSymbol(current) {
+    const CHANGED = 'What was written before keeps the old symbol: it was true then.';
+    const TYPED_WRONG = 'The old symbol is put right everywhere: the company was never called that.';
+    const consequence = h('span', { class: 'hint', role: 'status' }, CHANGED);
+    const why = field('What happened', segmented({
+        name: 'why', label: 'What happened', value: 'ticker',
+        options: [{ value: 'ticker', label: 'The company changed it' }, { value: 'typo', label: 'I typed it wrong' }],
+        onChange: (value) => { consequence.textContent = value === 'typo' ? TYPED_WRONG : CHANGED; },
+    }));
+    why.append(consequence);
+
     openDialog({
         title: `Rename ${current.symbol}`,
-        lead: 'A new symbol or name after a rename or a takeover. It stays the same entry, with its history.',
-        body: h('div', { class: 'fields two' },
-            field('New symbol', symbolInput({ name: 'newSymbol', value: current.symbol })),
-            field('New name', input({ name: 'newName', value: current.name }))),
-        submitLabel: 'Rename',
+        lead: 'It stays the same entry on the list, with its reviews and its orders.',
+        body: h('div', { class: 'fields' },
+            why,
+            h('div', { class: 'fields two' },
+                field('Symbol', symbolInput({ name: 'toSymbol', value: current.symbol, autofocus: true })),
+                field('Name', input({ name: 'toName', value: current.name })))),
+        submitLabel: 'Record it',
         submit: async (values) => {
-            const newSymbol = need(values.newSymbol, 'The new symbol').toUpperCase();
-            await api.post(`/api/companies/${api.seg(current.symbol)}/rename`, { newSymbol, newName: need(values.newName, 'The new name') });
-            if (state.route.arg === current.symbol) go('following', newSymbol);
-            await done(`${current.symbol} is now ${newSymbol}.`);
+            const symbol = need(values.toSymbol, 'The symbol').toUpperCase();
+            const name = need(values.toName, 'The name');
+            const company = `/api/companies/${api.seg(current.symbol)}`;
+            if (values.why === 'typo') await api.post(`${company}/correct`, { rightSymbol: symbol, rightName: name });
+            else await api.post(`${company}/ticker`, { newSymbol: symbol, newName: name });
+            const panelWasOpen = state.route.arg === current.symbol;
+            await done(values.why === 'typo' ? `Corrected ${current.symbol} to ${symbol}.` : `${current.symbol} is now ${symbol}.`);
+            if (panelWasOpen) go('following', symbol);   // its panel stays open, under the symbol it has now
         },
     });
 }
@@ -144,7 +164,7 @@ export async function recordReview(symbol) {
 
 // ---- funding --------------------------------------------------------------------------------------
 
-export const setBudget = () => run(() => api.post('/api/budget'), 'The budget is what the bank sent.');
+export const receiveMoneyForOrders = () => run(() => api.post('/api/budget'), 'The budget is what the bank sent.');
 
 /** @param {'deposit' | 'withdrawal'} kind */
 export function noteMoney(kind) {

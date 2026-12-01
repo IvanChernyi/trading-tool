@@ -11,8 +11,8 @@
 <text x="826" y="123" text-anchor="middle" font-size="11" fill="#4338ca">one command per domain function: same name, deps first</text>
 <text x="826" y="139" text-anchor="middle" font-size="11" fill="#4338ca">onWatchlist: load → domain function → append at the version read</text>
 <text x="826" y="155" text-anchor="middle" font-size="11" fill="#4338ca">Deps { store, market, news, broker, bank, newId, now }</text>
-<text x="826" y="742" text-anchor="middle" font-size="11" fill="#4338ca">async, fetch first then decide: reviewCompany · setBudget ·</text>
-<text x="826" y="757" text-anchor="middle" font-size="11" fill="#4338ca">requestOrder · noteSplit · explainDifference</text>
+<text x="826" y="742" text-anchor="middle" font-size="11" fill="#4338ca">async, fetch first then decide: reviewCompany ·</text>
+<text x="826" y="757" text-anchor="middle" font-size="11" fill="#4338ca">receiveMoneyForOrders · requestOrder · noteSplit · explainDifference</text>
 <text x="826" y="772" text-anchor="middle" font-size="11" fill="#4338ca">reads, nothing recorded: lookAt · checkAgainstBroker · loadWatchlist</text>
 <text x="826" y="788" text-anchor="middle" font-size="11" fill="#4338ca">a write based on an old read is refused (CONFLICT)</text>
 <text x="826" y="186" text-anchor="middle" font-size="13" font-weight="600" fill="#065f46">domain · pure · src/domain</text>
@@ -21,65 +21,68 @@
 <text x="826" y="238" text-anchor="middle" font-size="11" fill="#047857">foldWatchlist(events) → Result&lt;Watchlist&gt; · emptyWatchlist(id)</text>
 <text x="826" y="259" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">functions: (watchlist, input, now) → Result&lt;Event[]&gt;</text>
 <text x="621" y="282" font-size="11" font-style="italic" fill="#059669">following</text>
-<text x="686" y="282" font-size="11" font-weight="600" fill="#065f46">addCompany</text>
+<text x="686" y="282" font-size="11" font-weight="600" fill="#065f46">followCompany</text>
 <text x="854" y="282" font-size="11" fill="#059669">→</text>
-<text x="871" y="282" font-size="11" fill="#047857">CompanyAdded</text>
-<text x="686" y="297" font-size="11" font-weight="600" fill="#065f46">renameCompany</text>
+<text x="871" y="282" font-size="11" fill="#047857">CompanyFollowed</text>
+<text x="686" y="297" font-size="11" font-weight="600" fill="#065f46">noteTickerChange</text>
 <text x="854" y="297" font-size="11" fill="#059669">→</text>
-<text x="871" y="297" font-size="11" fill="#047857">CompanyRenamed</text>
-<text x="686" y="312" font-size="11" font-weight="600" fill="#065f46">stopFollowing</text>
+<text x="871" y="297" font-size="11" fill="#047857">TickerChanged</text>
+<text x="686" y="312" font-size="11" font-weight="600" fill="#065f46">correctSymbol</text>
 <text x="854" y="312" font-size="11" fill="#059669">→</text>
-<text x="871" y="312" font-size="11" fill="#047857">CompanyDropped</text>
-<text x="621" y="332" font-size="11" font-style="italic" fill="#059669">reviewing</text>
-<text x="686" y="332" font-size="11" font-weight="600" fill="#065f46">openReview</text>
-<text x="854" y="332" font-size="11" fill="#059669">→</text>
-<text x="871" y="332" font-size="11" fill="#047857">ReviewOpened</text>
-<text x="686" y="347" font-size="11" font-weight="600" fill="#065f46">reviewCompany</text>
+<text x="871" y="312" font-size="11" fill="#047857">SymbolCorrected</text>
+<text x="686" y="327" font-size="11" font-weight="600" fill="#065f46">stopFollowing</text>
+<text x="854" y="327" font-size="11" fill="#059669">→</text>
+<text x="871" y="327" font-size="11" fill="#047857">CompanyDropped</text>
+<text x="621" y="347" font-size="11" font-style="italic" fill="#059669">reviewing</text>
+<text x="686" y="347" font-size="11" font-weight="600" fill="#065f46">openReview</text>
 <text x="854" y="347" font-size="11" fill="#059669">→</text>
-<text x="871" y="347" font-size="11" fill="#047857">CompanyReviewed</text>
-<text x="686" y="362" font-size="11" font-weight="600" fill="#065f46">closeReview</text>
+<text x="871" y="347" font-size="11" fill="#047857">ReviewOpened</text>
+<text x="686" y="362" font-size="11" font-weight="600" fill="#065f46">reviewCompany</text>
 <text x="854" y="362" font-size="11" fill="#059669">→</text>
-<text x="871" y="362" font-size="11" fill="#047857">ReviewClosed</text>
-<text x="621" y="382" font-size="11" font-style="italic" fill="#059669">funding</text>
-<text x="686" y="382" font-size="11" font-weight="600" fill="#065f46">setBudget</text>
-<text x="854" y="382" font-size="11" fill="#059669">→</text>
-<text x="871" y="382" font-size="11" fill="#047857">BudgetSet</text>
-<text x="686" y="397" font-size="11" font-weight="600" fill="#065f46">noteDeposit</text>
+<text x="871" y="362" font-size="11" fill="#047857">CompanyReviewed</text>
+<text x="686" y="377" font-size="11" font-weight="600" fill="#065f46">closeReview</text>
+<text x="854" y="377" font-size="11" fill="#059669">→</text>
+<text x="871" y="377" font-size="11" fill="#047857">ReviewClosed</text>
+<text x="621" y="397" font-size="11" font-style="italic" fill="#059669">funding</text>
+<text x="686" y="397" font-size="11" font-weight="600" fill="#065f46">receiveMoneyForOrders</text>
 <text x="854" y="397" font-size="11" fill="#059669">→</text>
-<text x="871" y="397" font-size="11" fill="#047857">DepositSeen</text>
-<text x="686" y="412" font-size="11" font-weight="600" fill="#065f46">noteWithdrawal</text>
+<text x="871" y="397" font-size="11" fill="#047857">MoneyForOrdersReceived</text>
+<text x="686" y="412" font-size="11" font-weight="600" fill="#065f46">noteDeposit</text>
 <text x="854" y="412" font-size="11" fill="#059669">→</text>
-<text x="871" y="412" font-size="11" fill="#047857">WithdrawalSeen</text>
-<text x="686" y="427" font-size="11" font-weight="600" fill="#065f46">noteDividend</text>
+<text x="871" y="412" font-size="11" fill="#047857">DepositSeen</text>
+<text x="686" y="427" font-size="11" font-weight="600" fill="#065f46">noteWithdrawal</text>
 <text x="854" y="427" font-size="11" fill="#059669">→</text>
-<text x="871" y="427" font-size="11" fill="#047857">DividendNoted</text>
-<text x="621" y="447" font-size="11" font-style="italic" fill="#059669">ordering</text>
-<text x="686" y="447" font-size="11" font-weight="600" fill="#065f46">requestOrder</text>
-<text x="854" y="447" font-size="11" fill="#059669">→</text>
-<text x="871" y="447" font-size="11" fill="#047857">OrderRequested</text>
-<text x="686" y="462" font-size="11" font-weight="600" fill="#065f46">recordOrderCompleted</text>
+<text x="871" y="427" font-size="11" fill="#047857">WithdrawalSeen</text>
+<text x="686" y="442" font-size="11" font-weight="600" fill="#065f46">noteDividend</text>
+<text x="854" y="442" font-size="11" fill="#059669">→</text>
+<text x="871" y="442" font-size="11" fill="#047857">DividendNoted</text>
+<text x="621" y="462" font-size="11" font-style="italic" fill="#059669">ordering</text>
+<text x="686" y="462" font-size="11" font-weight="600" fill="#065f46">requestOrder</text>
 <text x="854" y="462" font-size="11" fill="#059669">→</text>
-<text x="871" y="462" font-size="11" fill="#047857">OrderCompleted (+ CompanyAdded)</text>
-<text x="686" y="477" font-size="11" font-weight="600" fill="#065f46">recordOrderExpired</text>
+<text x="871" y="462" font-size="11" fill="#047857">OrderRequested</text>
+<text x="686" y="477" font-size="11" font-weight="600" fill="#065f46">noteOrderCompleted</text>
 <text x="854" y="477" font-size="11" fill="#059669">→</text>
-<text x="871" y="477" font-size="11" fill="#047857">OrderExpired</text>
-<text x="686" y="492" font-size="11" font-weight="600" fill="#065f46">cancelOrder</text>
+<text x="871" y="477" font-size="11" fill="#047857">OrderCompleted (+ CompanyFollowed)</text>
+<text x="686" y="492" font-size="11" font-weight="600" fill="#065f46">noteOrderExpired</text>
 <text x="854" y="492" font-size="11" fill="#059669">→</text>
-<text x="871" y="492" font-size="11" fill="#047857">OrderCancelled</text>
-<text x="621" y="512" font-size="11" font-style="italic" fill="#059669">checking</text>
-<text x="686" y="512" font-size="11" font-weight="600" fill="#065f46">noteSplit</text>
-<text x="854" y="512" font-size="11" fill="#059669">→</text>
-<text x="871" y="512" font-size="11" fill="#047857">SplitNoted</text>
-<text x="686" y="527" font-size="11" font-weight="600" fill="#065f46">explainDifference</text>
+<text x="871" y="492" font-size="11" fill="#047857">OrderExpired</text>
+<text x="686" y="507" font-size="11" font-weight="600" fill="#065f46">cancelOrder</text>
+<text x="854" y="507" font-size="11" fill="#059669">→</text>
+<text x="871" y="507" font-size="11" fill="#047857">OrderCancelled</text>
+<text x="621" y="527" font-size="11" font-style="italic" fill="#059669">checking</text>
+<text x="686" y="527" font-size="11" font-weight="600" fill="#065f46">noteSplit</text>
 <text x="854" y="527" font-size="11" fill="#059669">→</text>
-<text x="871" y="527" font-size="11" fill="#047857">DifferenceExplained</text>
-<text x="826" y="550" text-anchor="middle" font-size="11" fill="#047857">derived, never stored: stageOf · findCompany · plannedBuyCents</text>
-<text x="826" y="570" text-anchor="middle" font-size="11" fill="#047857">3 rules refuse: a company listed twice · an order answered</text>
-<text x="826" y="585" text-anchor="middle" font-size="11" fill="#047857">when it is not open · a change to a closed review</text>
-<text x="826" y="605" text-anchor="middle" font-size="11" fill="#047857">suggestions are marked, not refused: offList · offCycle</text>
-<text x="826" y="625" text-anchor="middle" font-size="11" fill="#047857">Now { at, today } · isDate · Result&lt;T&gt; · Stored&lt;E&gt;</text>
-<text x="826" y="641" text-anchor="middle" font-size="11" fill="#047857">NewsItem { name, positive, impact, date } · Quote · RawNews</text>
-<text x="826" y="657" text-anchor="middle" font-size="11" fill="#047857">Holdings · Position · MoneyForOrders</text>
+<text x="871" y="527" font-size="11" fill="#047857">SplitNoted</text>
+<text x="686" y="542" font-size="11" font-weight="600" fill="#065f46">explainDifference</text>
+<text x="854" y="542" font-size="11" fill="#059669">→</text>
+<text x="871" y="542" font-size="11" fill="#047857">DifferenceExplained</text>
+<text x="826" y="562" text-anchor="middle" font-size="11" fill="#047857">derived, never stored: stageOf · findCompany · plannedBuyCents</text>
+<text x="826" y="580" text-anchor="middle" font-size="11" fill="#047857">3 rules refuse: a company listed twice · an order answered</text>
+<text x="826" y="594" text-anchor="middle" font-size="11" fill="#047857">when it is not open · a change to a closed review</text>
+<text x="826" y="612" text-anchor="middle" font-size="11" fill="#047857">suggestions are marked, not refused: offList · offCycle</text>
+<text x="826" y="630" text-anchor="middle" font-size="11" fill="#047857">Now { at, today } · isDate · Result&lt;T&gt; · Stored&lt;E&gt;</text>
+<text x="826" y="645" text-anchor="middle" font-size="11" fill="#047857">NewsItem { name, positive, impact, date } · Quote · RawNews</text>
+<text x="826" y="660" text-anchor="middle" font-size="11" fill="#047857">Holdings · Position · MoneyForOrders · older fact names read as today's</text>
 <text x="826" y="690" text-anchor="middle" font-size="11" font-weight="600" fill="#059669">no clock · no ids · no I/O</text>
 <text x="171" y="100" text-anchor="middle" font-size="12" font-style="italic" fill="#6b7280">driving side — who calls in</text>
 <rect id="page" x="16" y="112" width="310" height="66" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
@@ -87,7 +90,7 @@
 <text x="171" y="148" text-anchor="middle" font-size="11" fill="#6b7280">app · store · api · actions · pages/*</text>
 <text x="171" y="164" text-anchor="middle" font-size="11" fill="#6b7280">types come from the projections (JSDoc)</text>
 <line x1="171" y1="178" x2="171" y2="196" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
-<rect id="api" x="16" y="198" width="310" height="469" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<rect id="api" x="16" y="198" width="310" height="483" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
 <text x="171" y="217" text-anchor="middle" font-weight="600" fill="#1c1e21">HTTP API · createApp(deps)</text>
 <text x="171" y="233" text-anchor="middle" font-size="11" fill="#6b7280">src/http/app.ts · zod checks each body's shape</text>
 <text x="171" y="248" text-anchor="middle" font-size="11" fill="#6b7280">reply(): ok → 200 · refusal → 400 · throw → 500</text>
@@ -95,60 +98,62 @@
 <text x="314" y="270" text-anchor="end" font-size="11" font-weight="600" fill="#3730a3">→ command</text>
 <text x="30" y="286" font-size="11" font-style="italic" fill="#6b7280">following</text>
 <text x="30" y="300" font-size="11" fill="#1c1e21">/api/companies</text>
-<text x="314" y="300" text-anchor="end" font-size="11" fill="#4338ca">→ addCompany</text>
-<text x="30" y="314" font-size="11" fill="#1c1e21">/api/companies/:symbol/rename</text>
-<text x="314" y="314" text-anchor="end" font-size="11" fill="#4338ca">→ renameCompany</text>
-<text x="30" y="328" font-size="11" fill="#1c1e21">/api/companies/:symbol/drop</text>
-<text x="314" y="328" text-anchor="end" font-size="11" fill="#4338ca">→ stopFollowing</text>
-<text x="30" y="344" font-size="11" font-style="italic" fill="#6b7280">reviewing</text>
-<text x="30" y="358" font-size="11" fill="#1c1e21">/api/review/open</text>
-<text x="314" y="358" text-anchor="end" font-size="11" fill="#4338ca">→ openReview</text>
-<text x="30" y="372" font-size="11" fill="#1c1e21">/api/review/companies/:symbol</text>
-<text x="314" y="372" text-anchor="end" font-size="11" fill="#4338ca">→ reviewCompany</text>
-<text x="30" y="386" font-size="11" fill="#1c1e21">/api/review/close</text>
-<text x="314" y="386" text-anchor="end" font-size="11" fill="#4338ca">→ closeReview</text>
-<text x="30" y="402" font-size="11" font-style="italic" fill="#6b7280">funding</text>
-<text x="30" y="416" font-size="11" fill="#1c1e21">/api/budget</text>
-<text x="314" y="416" text-anchor="end" font-size="11" fill="#4338ca">→ setBudget</text>
-<text x="30" y="430" font-size="11" fill="#1c1e21">/api/deposits</text>
-<text x="314" y="430" text-anchor="end" font-size="11" fill="#4338ca">→ noteDeposit</text>
-<text x="30" y="444" font-size="11" fill="#1c1e21">/api/withdrawals</text>
-<text x="314" y="444" text-anchor="end" font-size="11" fill="#4338ca">→ noteWithdrawal</text>
-<text x="30" y="458" font-size="11" fill="#1c1e21">/api/dividends</text>
-<text x="314" y="458" text-anchor="end" font-size="11" fill="#4338ca">→ noteDividend</text>
-<text x="30" y="474" font-size="11" font-style="italic" fill="#6b7280">ordering</text>
-<text x="30" y="488" font-size="11" fill="#1c1e21">/api/orders</text>
-<text x="314" y="488" text-anchor="end" font-size="11" fill="#4338ca">→ requestOrder</text>
-<text x="30" y="502" font-size="11" fill="#1c1e21">/api/orders/:id/complete</text>
-<text x="314" y="502" text-anchor="end" font-size="11" fill="#4338ca">→ recordOrderCompleted</text>
-<text x="30" y="516" font-size="11" fill="#1c1e21">/api/orders/:id/expire</text>
-<text x="314" y="516" text-anchor="end" font-size="11" fill="#4338ca">→ recordOrderExpired</text>
-<text x="30" y="530" font-size="11" fill="#1c1e21">/api/orders/:id/cancel</text>
-<text x="314" y="530" text-anchor="end" font-size="11" fill="#4338ca">→ cancelOrder</text>
-<text x="30" y="546" font-size="11" font-style="italic" fill="#6b7280">checking</text>
-<text x="30" y="560" font-size="11" fill="#1c1e21">/api/splits</text>
-<text x="314" y="560" text-anchor="end" font-size="11" fill="#4338ca">→ noteSplit</text>
-<text x="30" y="574" font-size="11" fill="#1c1e21">/api/differences/explain</text>
-<text x="314" y="574" text-anchor="end" font-size="11" fill="#4338ca">→ explainDifference</text>
-<text x="30" y="596" font-size="11" font-weight="600" fill="#1c1e21">GET · reads, nothing recorded</text>
-<text x="314" y="596" text-anchor="end" font-size="11" font-weight="600" fill="#3730a3">→ read</text>
-<text x="30" y="611" font-size="11" fill="#1c1e21">/api/watchlist</text>
-<text x="314" y="611" text-anchor="end" font-size="11" fill="#4338ca">→ watchlistView</text>
-<text x="30" y="625" font-size="11" fill="#1c1e21">/api/events</text>
-<text x="314" y="625" text-anchor="end" font-size="11" fill="#4338ca">→ timeline</text>
-<text x="30" y="639" font-size="11" fill="#1c1e21">/api/broker</text>
-<text x="314" y="639" text-anchor="end" font-size="11" fill="#4338ca">→ checkAgainstBroker</text>
-<text x="30" y="653" font-size="11" fill="#1c1e21">/api/look/:symbol</text>
-<text x="314" y="653" text-anchor="end" font-size="11" fill="#4338ca">→ lookAt</text>
-<rect id="tests" x="16" y="685" width="310" height="62" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
-<text x="171" y="704" text-anchor="middle" font-weight="600" fill="#1c1e21">tests · node:test · no mocks</text>
-<text x="171" y="721" text-anchor="middle" font-size="11" fill="#6b7280">domain functions and projections directly;</text>
-<text x="171" y="736" text-anchor="middle" font-size="11" fill="#6b7280">commands on the Fixed* and in-memory plugs</text>
+<text x="314" y="300" text-anchor="end" font-size="11" fill="#4338ca">→ followCompany</text>
+<text x="30" y="314" font-size="11" fill="#1c1e21">/api/companies/:symbol/ticker</text>
+<text x="314" y="314" text-anchor="end" font-size="11" fill="#4338ca">→ noteTickerChange</text>
+<text x="30" y="328" font-size="11" fill="#1c1e21">/api/companies/:symbol/correct</text>
+<text x="314" y="328" text-anchor="end" font-size="11" fill="#4338ca">→ correctSymbol</text>
+<text x="30" y="342" font-size="11" fill="#1c1e21">/api/companies/:symbol/drop</text>
+<text x="314" y="342" text-anchor="end" font-size="11" fill="#4338ca">→ stopFollowing</text>
+<text x="30" y="358" font-size="11" font-style="italic" fill="#6b7280">reviewing</text>
+<text x="30" y="372" font-size="11" fill="#1c1e21">/api/review/open</text>
+<text x="314" y="372" text-anchor="end" font-size="11" fill="#4338ca">→ openReview</text>
+<text x="30" y="386" font-size="11" fill="#1c1e21">/api/review/companies/:symbol</text>
+<text x="314" y="386" text-anchor="end" font-size="11" fill="#4338ca">→ reviewCompany</text>
+<text x="30" y="400" font-size="11" fill="#1c1e21">/api/review/close</text>
+<text x="314" y="400" text-anchor="end" font-size="11" fill="#4338ca">→ closeReview</text>
+<text x="30" y="416" font-size="11" font-style="italic" fill="#6b7280">funding</text>
+<text x="30" y="430" font-size="11" fill="#1c1e21">/api/budget</text>
+<text x="314" y="430" text-anchor="end" font-size="11" fill="#4338ca">→ receiveMoneyForOrders</text>
+<text x="30" y="444" font-size="11" fill="#1c1e21">/api/deposits</text>
+<text x="314" y="444" text-anchor="end" font-size="11" fill="#4338ca">→ noteDeposit</text>
+<text x="30" y="458" font-size="11" fill="#1c1e21">/api/withdrawals</text>
+<text x="314" y="458" text-anchor="end" font-size="11" fill="#4338ca">→ noteWithdrawal</text>
+<text x="30" y="472" font-size="11" fill="#1c1e21">/api/dividends</text>
+<text x="314" y="472" text-anchor="end" font-size="11" fill="#4338ca">→ noteDividend</text>
+<text x="30" y="488" font-size="11" font-style="italic" fill="#6b7280">ordering</text>
+<text x="30" y="502" font-size="11" fill="#1c1e21">/api/orders</text>
+<text x="314" y="502" text-anchor="end" font-size="11" fill="#4338ca">→ requestOrder</text>
+<text x="30" y="516" font-size="11" fill="#1c1e21">/api/orders/:id/complete</text>
+<text x="314" y="516" text-anchor="end" font-size="11" fill="#4338ca">→ noteOrderCompleted</text>
+<text x="30" y="530" font-size="11" fill="#1c1e21">/api/orders/:id/expire</text>
+<text x="314" y="530" text-anchor="end" font-size="11" fill="#4338ca">→ noteOrderExpired</text>
+<text x="30" y="544" font-size="11" fill="#1c1e21">/api/orders/:id/cancel</text>
+<text x="314" y="544" text-anchor="end" font-size="11" fill="#4338ca">→ cancelOrder</text>
+<text x="30" y="560" font-size="11" font-style="italic" fill="#6b7280">checking</text>
+<text x="30" y="574" font-size="11" fill="#1c1e21">/api/splits</text>
+<text x="314" y="574" text-anchor="end" font-size="11" fill="#4338ca">→ noteSplit</text>
+<text x="30" y="588" font-size="11" fill="#1c1e21">/api/differences/explain</text>
+<text x="314" y="588" text-anchor="end" font-size="11" fill="#4338ca">→ explainDifference</text>
+<text x="30" y="610" font-size="11" font-weight="600" fill="#1c1e21">GET · reads, nothing recorded</text>
+<text x="314" y="610" text-anchor="end" font-size="11" font-weight="600" fill="#3730a3">→ read</text>
+<text x="30" y="625" font-size="11" fill="#1c1e21">/api/watchlist</text>
+<text x="314" y="625" text-anchor="end" font-size="11" fill="#4338ca">→ watchlistView</text>
+<text x="30" y="639" font-size="11" fill="#1c1e21">/api/events</text>
+<text x="314" y="639" text-anchor="end" font-size="11" fill="#4338ca">→ timeline</text>
+<text x="30" y="653" font-size="11" fill="#1c1e21">/api/broker</text>
+<text x="314" y="653" text-anchor="end" font-size="11" fill="#4338ca">→ checkAgainstBroker</text>
+<text x="30" y="667" font-size="11" fill="#1c1e21">/api/look/:symbol</text>
+<text x="314" y="667" text-anchor="end" font-size="11" fill="#4338ca">→ lookAt</text>
+<rect id="tests" x="16" y="699" width="310" height="62" rx="8" fill="#f6f7f9" stroke="#9ca3af" stroke-width="1"/>
+<text x="171" y="718" text-anchor="middle" font-weight="600" fill="#1c1e21">tests · node:test · no mocks</text>
+<text x="171" y="735" text-anchor="middle" font-size="11" fill="#6b7280">domain functions and projections directly;</text>
+<text x="171" y="750" text-anchor="middle" font-size="11" fill="#6b7280">commands on the Fixed* and in-memory plugs</text>
 <rect id="commands" x="356" y="424" width="140" height="40" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>
 <text x="426" y="439" text-anchor="middle" font-size="11" fill="#3730a3">socket</text>
 <text x="426" y="454" text-anchor="middle" font-size="12" font-weight="600" fill="#3730a3">command functions</text>
 <line x1="326" y1="444" x2="353" y2="444" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
-<line x1="326" y1="699" x2="406" y2="467" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="326" y1="713" x2="406" y2="467" stroke="#555" stroke-width="1.2" marker-end="url(#arrow)"/>
 <text x="1532" y="168" text-anchor="middle" font-size="12" font-style="italic" fill="#6b7280">driven side — what the core calls</text>
 <text x="1532" y="185" text-anchor="middle" font-size="11" fill="#6b7280">plugs: classes that implement a socket</text>
 <rect id="socket0" x="1094" y="252" width="200" height="44" rx="6" fill="#ffffff" stroke="#6366f1" stroke-width="1.5"/>

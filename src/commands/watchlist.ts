@@ -57,12 +57,16 @@ function onWatchlist(deps: Deps, verb: Verb): Result<void> {
 
 // ---- following ------------------------------------------------------------------------------------
 
-export function addCompany(deps: Deps, toFollow: W.CompanyToFollow): Result<void> {
-    return onWatchlist(deps, (w, now) => W.addCompany(w, toFollow, now));
+export function followCompany(deps: Deps, toFollow: W.CompanyToFollow): Result<void> {
+    return onWatchlist(deps, (w, now) => W.followCompany(w, toFollow, now));
 }
 
-export function renameCompany(deps: Deps, change: W.NewIdentity): Result<void> {
-    return onWatchlist(deps, (w, now) => W.renameCompany(w, change, now));
+export function noteTickerChange(deps: Deps, change: W.TickerChange): Result<void> {
+    return onWatchlist(deps, (w, now) => W.noteTickerChange(w, change, now));
+}
+
+export function correctSymbol(deps: Deps, correction: W.Correction): Result<void> {
+    return onWatchlist(deps, (w, now) => W.correctSymbol(w, correction, now));
 }
 
 export function stopFollowing(deps: Deps, symbol: string, reason: string): Result<void> {
@@ -115,10 +119,10 @@ export function closeReview(deps: Deps): Result<void> {
 // ---- funding --------------------------------------------------------------------------------------
 
 // The bank sends me money to spend on orders; that amount becomes the budget.
-export async function setBudget(deps: Deps): Promise<Result<void>> {
+export async function receiveMoneyForOrders(deps: Deps): Promise<Result<void>> {
     const money = await deps.bank.moneyForOrders();
     if (!money.ok) return money;
-    return onWatchlist(deps, (w, now) => W.setBudget(w, money.value, now));
+    return onWatchlist(deps, (w, now) => W.receiveMoneyForOrders(w, money.value, now));
 }
 
 export function noteDeposit(deps: Deps, amountCents: number): Result<void> {
@@ -153,12 +157,12 @@ export async function requestOrder(deps: Deps, toRequest: OrderToRequest): Promi
     return { ok: true, value: { orderId } };
 }
 
-export function recordOrderCompleted(deps: Deps, completion: W.Completion): Result<void> {
-    return onWatchlist(deps, (w, now) => W.recordOrderCompleted(w, completion, now));
+export function noteOrderCompleted(deps: Deps, completion: W.Completion): Result<void> {
+    return onWatchlist(deps, (w, now) => W.noteOrderCompleted(w, completion, now));
 }
 
-export function recordOrderExpired(deps: Deps, orderId: string): Result<void> {
-    return onWatchlist(deps, (w, now) => W.recordOrderExpired(w, orderId, now));
+export function noteOrderExpired(deps: Deps, orderId: string): Result<void> {
+    return onWatchlist(deps, (w, now) => W.noteOrderExpired(w, orderId, now));
 }
 
 export function cancelOrder(deps: Deps, orderId: string): Result<void> {

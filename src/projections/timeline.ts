@@ -30,12 +30,15 @@ export function timeline(events: Stored<WatchlistEvent>[]): TimelineEntry[] {
         const asked = order ? `${order.side} of ${order.quantity} ${order.symbol}` : 'order';
 
         switch (event.type) {
-            case 'CompanyAdded':
+            case 'CompanyFollowed':
                 return entry('following', event.symbol, `Started following ${event.symbol}${event.name === event.symbol ? '' : ` (${event.name})`}`, event.reason);
-            case 'CompanyRenamed':
+            case 'TickerChanged':
                 // its orders go with it: a later answer names the company as it is called by then
                 for (const asked of orders.values()) if (asked.symbol === event.symbol) asked.symbol = event.newSymbol;
                 return entry('following', event.newSymbol, `${event.symbol} is now ${event.newSymbol} (${event.newName})`);
+            case 'SymbolCorrected':
+                for (const asked of orders.values()) if (asked.symbol === event.symbol) asked.symbol = event.rightSymbol;
+                return entry('following', event.rightSymbol, `Corrected ${event.symbol} to ${event.rightSymbol} (${event.rightName})`);
             case 'CompanyDropped':
                 return entry('following', event.symbol, `Stopped following ${event.symbol}`, event.reason);
 
@@ -50,8 +53,8 @@ export function timeline(events: Stored<WatchlistEvent>[]): TimelineEntry[] {
             case 'ReviewClosed':
                 return entry('reviewing', undefined, `Closed the review of ${reportDate}`);
 
-            case 'BudgetSet':
-                return entry('funding', undefined, `Set the budget to ${dollars(event.amountCents)}`, `the bank sent it on ${event.receivedOn}`);
+            case 'MoneyForOrdersReceived':
+                return entry('funding', undefined, `Received ${dollars(event.amountCents)} from the bank for orders`, `sent on ${event.receivedOn}`);
             case 'DepositSeen':
                 return entry('funding', undefined, `Saw a deposit of ${dollars(event.amountCents)} at the broker`);
             case 'WithdrawalSeen':

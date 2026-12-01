@@ -8,7 +8,7 @@ import { Decision, emptyWatchlist, foldWatchlist, Moat, Order, plannedBuyCents, 
 
 // What one review said about one company.
 export interface ReviewLine {
-    symbol: string;         // as the company was called at the time
+    symbol: string;         // as the company was called at the time; a symbol I typed wrong is put right
     reportDate: string;     // the review it belongs to
     at: string;
     priceCents: number;
@@ -85,16 +85,27 @@ export function watchlistView(events: Stored<WatchlistEvent>[]): Result<Watchlis
     for (const event of events) {
         const current = reviews[reviews.length - 1];
         switch (event.type) {
-            case 'CompanyAdded':
+            case 'CompanyFollowed':
                 since.set(event.symbol, event.at);
                 break;
-            case 'CompanyRenamed':
+            case 'TickerChanged':
                 move(history, event.symbol, event.newSymbol);
                 move(since, event.symbol, event.newSymbol);
                 move(dividends, event.symbol, event.newSymbol);
                 // the open review follows the new name; a closed one keeps the name it was written with
                 if (current && !current.closedAt) current.lines = current.lines.map((l) => (l.symbol === event.symbol ? { ...l, symbol: event.newSymbol } : l));
                 break;
+            case 'SymbolCorrected': {
+                // the company was never called the wrong symbol, so it is put right everywhere it was written
+                const right = <T extends { symbol: string | undefined }>(line: T): T => (line.symbol === event.symbol ? { ...line, symbol: event.rightSymbol } : line);
+                history.set(event.symbol, (history.get(event.symbol) ?? []).map((h) => ({ review: h.review, line: right(h.line) })));
+                move(history, event.symbol, event.rightSymbol);
+                move(since, event.symbol, event.rightSymbol);
+                move(dividends, event.symbol, event.rightSymbol);
+                for (const review of reviews) review.lines = review.lines.map(right);
+                for (let i = 0; i < funding.length; i++) funding[i] = right(funding[i]);
+                break;
+            }
             case 'ReviewOpened':
                 reviews.push({ reportDate: event.reportDate, openedAt: event.at, closedAt: undefined, lines: [] });
                 break;
@@ -112,7 +123,7 @@ export function watchlistView(events: Stored<WatchlistEvent>[]): Result<Watchlis
             case 'ReviewClosed':
                 if (current) current.closedAt = event.at;
                 break;
-            case 'BudgetSet':
+            case 'MoneyForOrdersReceived':
                 budgetReceivedOn = event.receivedOn;
                 funding.push({ seq: event.seq, at: event.at, kind: 'budget', amountCents: event.amountCents, symbol: undefined, receivedOn: event.receivedOn });
                 break;

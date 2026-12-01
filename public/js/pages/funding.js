@@ -1,7 +1,7 @@
 // @ts-check
 // Funding: the money the bank sent for orders, and the money facts I noted at the broker.
 
-import { noteDividend, noteMoney, setBudget } from '../actions.js';
+import { noteDividend, noteMoney, receiveMoneyForOrders } from '../actions.js';
 import { button, empty, meter, note, pageHead, sectionHead } from '../components.js';
 import { h, icon } from '../dom.js';
 import { day, money, time } from '../format.js';
@@ -51,7 +51,7 @@ export function render() {
 
     return [
         pageHead('Funding', 'The bank sends money to spend on orders. Deposits, withdrawals and dividends are noted as I see them at the broker.',
-            button('Set the budget from the bank', { variant: 'primary', icon: 'bank', onClick: (event) => { /** @type {HTMLElement} */ (event.currentTarget).classList.add('busy'); setBudget(); } })),
+            button('Set the budget from the bank', { variant: 'primary', icon: 'bank', onClick: (event) => { /** @type {HTMLElement} */ (event.currentTarget).classList.add('busy'); receiveMoneyForOrders(); } })),
         h('div', { class: 'split-2' }, budget, broker),
         h('div', { class: 'section' },
             sectionHead('What I noted', ledger.length || undefined,

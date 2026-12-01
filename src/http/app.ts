@@ -12,7 +12,8 @@ const text = z.string().trim().min(1);
 const cents = z.number().int().positive();
 
 const CompanyBody = z.object({ symbol: text, name: text, reason: text });
-const RenameBody = z.object({ newSymbol: text, newName: text });
+const TickerBody = z.object({ newSymbol: text, newName: text });
+const CorrectionBody = z.object({ rightSymbol: text, rightName: text });
 const ReasonBody = z.object({ reason: text });
 const ReviewBody = z.object({ moat: z.enum(['holds', 'in doubt']), decision: z.enum(['buy', 'sell', 'hold']) });
 const AmountBody = z.object({ amountCents: cents });
@@ -49,8 +50,10 @@ export function createApp(deps: C.Deps): Express {
     app.use(express.json());
 
     // following
-    app.post('/api/companies', (req, res) => withBody(CompanyBody, req.body, res, (b) => C.addCompany(deps, b)));
-    app.post('/api/companies/:symbol/rename', (req, res) => withBody(RenameBody, req.body, res, (b) => C.renameCompany(deps, { symbol: req.params.symbol, ...b })));
+    app.post('/api/companies', (req, res) => withBody(CompanyBody, req.body, res, (b) => C.followCompany(deps, b)));
+    // one form on the page, two intentions: the page says which, and each has its own route
+    app.post('/api/companies/:symbol/ticker', (req, res) => withBody(TickerBody, req.body, res, (b) => C.noteTickerChange(deps, { symbol: req.params.symbol, ...b })));
+    app.post('/api/companies/:symbol/correct', (req, res) => withBody(CorrectionBody, req.body, res, (b) => C.correctSymbol(deps, { symbol: req.params.symbol, ...b })));
     app.post('/api/companies/:symbol/drop', (req, res) => withBody(ReasonBody, req.body, res, (b) => C.stopFollowing(deps, req.params.symbol, b.reason)));
 
     // reviewing
@@ -59,15 +62,15 @@ export function createApp(deps: C.Deps): Express {
     app.post('/api/review/close', (_req, res) => reply(res, () => C.closeReview(deps)));
 
     // funding
-    app.post('/api/budget', (_req, res) => reply(res, () => C.setBudget(deps)));
+    app.post('/api/budget', (_req, res) => reply(res, () => C.receiveMoneyForOrders(deps)));
     app.post('/api/deposits', (req, res) => withBody(AmountBody, req.body, res, (b) => C.noteDeposit(deps, b.amountCents)));
     app.post('/api/withdrawals', (req, res) => withBody(AmountBody, req.body, res, (b) => C.noteWithdrawal(deps, b.amountCents)));
     app.post('/api/dividends', (req, res) => withBody(DividendBody, req.body, res, (b) => C.noteDividend(deps, b.symbol, b.amountCents)));
 
     // ordering: a record of what I asked the broker for. Nothing here reaches a broker.
     app.post('/api/orders', (req, res) => withBody(OrderBody, req.body, res, (b) => C.requestOrder(deps, b)));
-    app.post('/api/orders/:id/complete', (req, res) => withBody(CompletionBody, req.body, res, (b) => C.recordOrderCompleted(deps, { orderId: req.params.id, ...b })));
-    app.post('/api/orders/:id/expire', (req, res) => reply(res, () => C.recordOrderExpired(deps, req.params.id)));
+    app.post('/api/orders/:id/complete', (req, res) => withBody(CompletionBody, req.body, res, (b) => C.noteOrderCompleted(deps, { orderId: req.params.id, ...b })));
+    app.post('/api/orders/:id/expire', (req, res) => reply(res, () => C.noteOrderExpired(deps, req.params.id)));
     app.post('/api/orders/:id/cancel', (req, res) => reply(res, () => C.cancelOrder(deps, req.params.id)));
 
     // checking

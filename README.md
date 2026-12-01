@@ -74,37 +74,53 @@ Everything lives in [src/domain/watchlist.ts](src/domain/watchlist.ts).
 ### Suggestions (they go through, and are marked)
 
 - Buy only what is on the list → an order for a company that isn't listed is marked `offList`.
-  When it completes, the company is added with the reason "bought off the list".
+  When it completes, the company is followed from then on, with the reason "bought off the list".
 - Buy only what the latest review decided → otherwise the order is marked `offCycle`.
 - Stay inside the budget → the view shows how far the planned buys go over; nothing is refused.
 
 ### Events and the functions that produce them
 
 Every function is `(watchlist, input, now) => Result<WatchlistEvent[]>`.
+The names say what I meant, so the list reads like the routine and not like instructions to a
+machine: I follow a company, I don't "add" one.
 
 | Part | Function | Event |
 |---|---|---|
-| Following | `addCompany` | `CompanyAdded` |
-| | `renameCompany` | `CompanyRenamed` |
+| Following | `followCompany` | `CompanyFollowed` |
+| | `noteTickerChange` | `TickerChanged` (the company changed its symbol or name) |
+| | `correctSymbol` | `SymbolCorrected` (I had typed it wrong) |
 | | `stopFollowing` | `CompanyDropped` |
 | Reviewing | `openReview` | `ReviewOpened` |
 | | `reviewCompany` | `CompanyReviewed` (price, P/E, news, moat, decision) |
 | | `closeReview` | `ReviewClosed` |
-| Funding | `setBudget` | `BudgetSet` (amount and date, from the bank) |
+| Funding | `receiveMoneyForOrders` | `MoneyForOrdersReceived` (amount and date, from the bank) |
 | | `noteDeposit` | `DepositSeen` |
 | | `noteWithdrawal` | `WithdrawalSeen` |
 | | `noteDividend` | `DividendNoted` |
 | Ordering | `requestOrder` | `OrderRequested` (with `offList`, `offCycle`) |
-| | `recordOrderCompleted` | `OrderCompleted` (in full or in part) |
-| | `recordOrderExpired` | `OrderExpired` |
+| | `noteOrderCompleted` | `OrderCompleted` (in full or in part) |
+| | `noteOrderExpired` | `OrderExpired` |
 | | `cancelOrder` | `OrderCancelled` |
 | Checking | `noteSplit` | `SplitNoted` (the broker's share count is adopted) |
 | | `explainDifference` | `DifferenceExplained` (the broker's share count is adopted) |
 
 A company's stage (considered, owned, sold) is worked out from its shares, not stored.
-A renamed company is the same entry: what the latest review decided and its orders, open or
-answered, follow it to the new symbol. The stored facts keep the symbol they were recorded with.
 Wrong events stay; a correction is another event.
+
+**One form, two intentions.** The rename form asks what happened, because the two are different facts:
+
+- *The company changed it* (`noteTickerChange`): what was written before stays true for its time,
+  so a closed review keeps the old symbol.
+- *I typed it wrong* (`correctSymbol`): the company was never called that, so the symbol is put
+  right everywhere it was written, closed reviews included.
+
+Either way it is the same entry: what the latest review decided and its orders, open or answered,
+follow it to the symbol it has now. The stored facts keep the symbol they were recorded with.
+
+**Older names.** Three facts were renamed on 2026-11-30: `CompanyAdded` → `CompanyFollowed`,
+`CompanyRenamed` → `TickerChanged`, `BudgetSet` → `MoneyForOrdersReceived`. Facts recorded before
+that day are not edited. `RecordedWatchlistEventSchema` reads them under today's name, and the SQL
+store is given that schema in `src/main.ts`.
 
 ## The interface
 
